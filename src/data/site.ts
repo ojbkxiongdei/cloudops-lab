@@ -1,3 +1,4 @@
+export const email = "1669186321@qq.com";
 export const root = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 export const home = (en: boolean) => root + (en ? "en/" : "");
 export const courseLink = (en: boolean, key: string, lesson = 1) =>

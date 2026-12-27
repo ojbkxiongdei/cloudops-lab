@@ -7,6 +7,15 @@ const base = (process.env.BASE_PATH || "/cloudops-lab/").replace(/\/?$/, "/");
 const pages = readdirSync("dist", { recursive: true }).filter((file) => file.endsWith(".html"));
 const read = (file) => readFileSync(join("dist", file), "utf8");
 
+test("站点地图仅收录两个语言版本的页面，地址与页面声明一致", () => {
+  const sitemap = read("sitemap.xml");
+  assert.equal(sitemap.match(/<loc>/g)?.length, pages.length);
+  for (const file of pages) {
+    const url = read(file).match(/rel="canonical" href="([^"]+)"/)?.[1];
+    assert.ok(url && sitemap.includes("<loc>" + url + "</loc>"), file);
+  }
+});
+
 test("中英文首页、目录及每条路线的课程都能独立访问", () => {
   for (const prefix of ["", "en/"]) {
     const index = read(prefix + "courses/index.html");

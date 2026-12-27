@@ -1,6 +1,6 @@
 ---
 import { X, Copy, Mail, ArrowUpRight, ChevronDown } from "@lucide/astro";
-import { services } from "../data/site";
+import { email, services } from "../data/site";
 interface Props {
   en: boolean;
 }
@@ -39,7 +39,7 @@ const prompts = en
   </p>
   <div class="address">
     <Mail size={19} />
-    <a href="mailto:1669186321@qq.com">1669186321@qq.com</a>
+    <a href={"mailto:" + email}>{email}</a>
     <button class="copy" aria-live="polite">
       <Copy size={16} />
       <span>{en ? "Copy" : "复制"}</span>
@@ -61,7 +61,7 @@ const prompts = en
       ? "Leave out credentials and private data. Review and send the draft in your mail app."
       : "请勿填写密码、密钥等敏感信息。打开草稿后，需在邮箱中确认发送。"}
   </p>
-  <a class="btn primary compose" href="mailto:1669186321@qq.com">
+  <a class="btn primary compose" href={"mailto:" + email}>
     {en ? "Open email draft" : "打开邮件草稿"}
     <ArrowUpRight size={19} />
   </a>
@@ -76,17 +76,25 @@ const prompts = en
   const label = copyLabel.textContent;
   const en = document.documentElement.lang === "en";
   const email = modal.querySelector(".address a")!.textContent!.trim();
+  const drafts = new Map<number, string>();
   const update = () => {
     message.placeholder = subject.selectedOptions[0].dataset.prompt!;
     const title = encodeURIComponent("[CloudOps Lab] " + subject.value);
     const body =
       message.value.trim() ||
       (en ? "I’d like to discuss " : "你好，我想咨询") + subject.value + (en ? "." : "。");
-    compose.href = "mailto:" + email + "?subject=" + title + "&body=" + encodeURIComponent(body);
+    compose.href =
+      "mailto:" +
+      email +
+      "?subject=" +
+      title +
+      "&body=" +
+      encodeURIComponent(body.replace(/\n/g, "\r\n"));
   };
   document.querySelectorAll<HTMLButtonElement>("[data-contact]").forEach((button) => {
     button.addEventListener("click", () => {
       subject.selectedIndex = Number(button.dataset.contact);
+      message.value = drafts.get(subject.selectedIndex) ?? "";
       if (button.dataset.topic && !message.value)
         message.value =
           (en ? "I'd like help with " : "我想了解") + button.dataset.topic + (en ? "." : " 课程。");
@@ -96,6 +104,7 @@ const prompts = en
     });
   });
   subject.addEventListener("change", update);
+  modal.addEventListener("close", () => drafts.set(subject.selectedIndex, message.value));
   message.addEventListener("input", update);
   modal.querySelector(".close")!.addEventListener("click", () => modal.close());
   modal.addEventListener("click", (event) => {
