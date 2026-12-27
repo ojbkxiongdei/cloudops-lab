@@ -1,0 +1,101 @@
+---
+import { courses } from "../data/courses";
+interface Props {
+  en: boolean;
+  id?: string;
+}
+const { en, id } = Astro.props;
+const total = courses(en)
+  .filter((item) => !id || item.id === id)
+  .reduce((sum, c) => sum + c.lessons.length, 0);
+---
+
+<div class="progress" data-total={total} data-label={en ? "Completed" : "已完成"}>
+  <div>
+    <i></i>
+  </div>
+  <span>
+    {en ? "Completed" : "已完成"} 0 / {total}
+  </span>
+</div>
+<style>
+  .progress {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .progress div {
+    flex: 1;
+    min-width: 70px;
+    max-width: 155px;
+    height: 6px;
+    border-radius: 4px;
+    background: #dfe7f7;
+  }
+  i {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--blue);
+    transition: width 0.25s;
+  }
+</style>
+<style is:global>
+  [data-progress] .done {
+    display: none;
+    color: #00845e;
+  }
+  [data-progress].completed .done {
+    display: block;
+  }
+  [data-progress].completed .index {
+    display: none;
+  }
+</style>
+<script>
+  const meter = document.querySelector<HTMLElement>(".progress")!;
+  const links = Array.from(document.querySelectorAll<HTMLElement>("[data-progress]"));
+  function updateProgress() {
+    const count = links.filter((a) => a.classList.contains("completed")).length;
+    const total = Number(meter.dataset.total);
+    meter.querySelector("i")!.style.width = (100 * count) / total + "%";
+    meter.querySelector("span")!.textContent = meter.dataset.label + " " + count + " / " + total;
+  }
+  window.addEventListener("pageshow", () => {
+    try {
+      links.forEach((a) =>
+        a.classList.toggle("completed", localStorage.getItem("cloudops:" + a.dataset.progress) === "1"),
+      );
+    } catch {
+      /* 当前会话中仍可做题 */
+    }
+    updateProgress();
+  });
+  const quiz = document.querySelector<HTMLElement>("#quiz");
+  if (quiz) {
+    const result = quiz.querySelector<HTMLElement>('[role="status"]')!;
+    const buttons = Array.from(quiz.querySelectorAll("button"));
+    buttons.forEach((button, index) => {
+      button.addEventListener("click", () => {
+        const correct = index === Number(quiz.dataset.answer);
+        buttons.forEach((b) => b.classList.remove("correct", "incorrect"));
+        button.classList.add(correct ? "correct" : "incorrect");
+        result.dataset.correct = String(correct);
+        result.textContent = correct ? quiz.dataset.right! : quiz.dataset.wrong!;
+        if (!correct) return;
+        const current = links.find((a) => a.hasAttribute("aria-current"))!;
+        current.classList.add("completed");
+        try {
+          localStorage.setItem("cloudops:" + current.dataset.progress, "1");
+        } catch {
+          result.textContent += quiz.dataset.temporary;
+        }
+        updateProgress();
+      });
+    });
+  }
+</script>

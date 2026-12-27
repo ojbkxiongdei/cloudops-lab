@@ -1,0 +1,301 @@
+---
+import { FlaskConical, ArrowLeftRight } from "@lucide/astro";
+import type { Course } from "../data/courses";
+interface Props {
+  en: boolean;
+  id: Course["id"];
+}
+const { en, id } = Astro.props;
+const titles = en
+  ? {
+      sre: "Explore your error budget",
+      aws: "Test origin access",
+      gcp: "Adjust the traffic split",
+      azure: "Swap the two slots",
+    }
+  : {
+      sre: "调整失败次数，观察预算",
+      aws: "模拟私有源站访问",
+      gcp: "调整新版本的流量",
+      azure: "模拟部署槽交换",
+    };
+---
+
+<section class="lab" data-lab={id}>
+  <h2>
+    <FlaskConical size={20} />
+    {titles[id]}
+  </h2>
+  {id === "sre" && (
+    <>
+      <p>
+        {en
+          ? "200,000 requests · 99.9% target · 200 failures allowed"
+          : "20 万次有效请求 · 99.9% 成功率目标 · 允许失败 200 次"}
+      </p>
+      <label for="slider">
+        {en ? "Failed requests" : "失败次数"}
+        <strong>150</strong>
+      </label>
+      <input id="slider" type="range" min="0" max="300" step="5" value="150" />
+      <div class="bar">
+        <span style="width:25%"></span>
+      </div>
+      <output for="slider" aria-live="polite"></output>
+    </>
+  )}
+  {id === "aws" && (
+    <>
+      <p>
+        {en
+          ? "Assume an existing, uncached object in a private S3 bucket. The bucket policy allows only this distribution."
+          : "假设私有 S3 桶中有一个未缓存的对象，读取策略只授权给指定的 CloudFront 分配。"}
+      </p>
+      <fieldset>
+        <legend>{en ? "Request route" : "请求路径"}</legend>
+        <label>
+          <input type="radio" name="route" value="cdn" checked />
+          {en ? "Via CloudFront" : "通过 CloudFront"}
+        </label>
+        <label>
+          <input type="radio" name="route" value="direct" />
+          {en ? "Anonymous direct request" : "匿名直连 S3"}
+        </label>
+      </fieldset>
+      <label>
+        <input type="checkbox" checked />
+        {en ? "Sign origin requests with OAC" : "CloudFront 使用 OAC 签名回源"}
+      </label>
+      <output aria-live="polite"></output>
+    </>
+  )}
+  {id === "gcp" && (
+    <>
+      <p>
+        {en ? "20,000 requests · estimated distribution" : "按 20,000 次请求估算，实际流量会有波动。"}
+      </p>
+      <label for="slider">
+        {en ? "Traffic to r2" : "r2 流量占比"}
+        <strong>5%</strong>
+      </label>
+      <input id="slider" type="range" min="0" max="100" step="5" value="5" />
+      <div class="bar split">
+        <span style="width:5%"></span>
+      </div>
+      <output for="slider" aria-live="polite"></output>
+    </>
+  )}
+  {id === "azure" && (
+    <>
+      <p>
+        {en
+          ? "The connections are slot settings. Watch which values move."
+          : "假设数据库连接已绑定到各自的槽，观察交换时哪些值发生变化。"}
+      </p>
+      <div class="slots">
+        <div>
+          production<b>v1</b>
+          <code>DB_PROD</code>
+        </div>
+        <div>
+          staging<b>v2</b>
+          <code>DB_TEST</code>
+        </div>
+      </div>
+      <button class="btn secondary">
+        <ArrowLeftRight size={17} />
+        {en ? "Swap slots" : "交换部署槽"}
+      </button>
+      <output aria-live="polite"></output>
+    </>
+  )}
+</section>
+<script>
+  const lab = document.querySelector<HTMLElement>(".lab");
+  if (lab) {
+    const en = document.documentElement.lang === "en";
+    const result = lab.querySelector("output")!;
+    const range = lab.querySelector<HTMLInputElement>("[type=range]");
+    if (range) {
+      const meter = lab.querySelector<HTMLElement>(".bar span")!;
+      const number = lab.querySelector("strong")!;
+      const render = () => {
+        const value = range.valueAsNumber;
+        if (lab.dataset.lab === "sre") {
+          const remaining = 200 - value;
+          number.textContent = String(value);
+          meter.style.width = Math.max(0, remaining / 2) + "%";
+          result.dataset.alert = String(remaining < 0);
+          result.value =
+            remaining < 0
+              ? en
+                ? "Over budget by " + -remaining + " failures"
+                : "已超出预算 " + -remaining + " 次"
+              : (en ? remaining + " failures left" : "剩余 " + remaining + " 次") +
+                " · " +
+                remaining / 2 +
+                "%";
+        } else {
+          number.textContent = value + "%";
+          meter.style.width = value + "%";
+          result.value =
+            "r1 · " +
+            (20000 - 200 * value).toLocaleString("en-US") +
+            "     /     r2 · " +
+            (200 * value).toLocaleString("en-US");
+        }
+      };
+      range.addEventListener("input", render);
+      render();
+    }
+    if (lab.dataset.lab === "aws") {
+      const render = () => {
+        const cdn = lab.querySelector<HTMLInputElement>("[value=cdn]")!.checked;
+        const sign = lab.querySelector<HTMLInputElement>("[type=checkbox]")!;
+        sign.disabled = !cdn;
+        result.dataset.alert = String(!cdn || !sign.checked);
+        result.value = !cdn
+          ? en
+            ? "403 · Anonymous access denied"
+            : "403 · 存储桶拒绝匿名请求"
+          : sign.checked
+            ? en
+              ? "200 · Signed and authorized"
+              : "200 · 签名有效且策略允许读取"
+            : en
+              ? "403 · Unsigned origin request"
+              : "403 · 回源请求没有签名";
+      };
+      lab.addEventListener("change", render);
+      render();
+    }
+    if (lab.dataset.lab === "azure") {
+      const [production, staging] = lab.querySelectorAll("b");
+      lab.querySelector("button")!.addEventListener("click", () => {
+        [production.textContent, staging.textContent] = [staging.textContent, production.textContent];
+        result.value = (en ? "Production now serves " : "生产槽当前运行 ") + production.textContent;
+      });
+    }
+  }
+</script>
+<style>
+  .lab {
+    margin: 20px 0 32px;
+    padding: 24px;
+    border: 1px solid #c5d5fd;
+    border-radius: 16px;
+    background: linear-gradient(110deg, white, #f4f8ff);
+  }
+  .lab h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 19px;
+    margin-bottom: 8px;
+  }
+  .lab svg,
+  strong,
+  .slots b {
+    color: var(--blue);
+  }
+  p {
+    font-size: 15px;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  label {
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  strong {
+    font-size: 18px;
+    margin-left: auto;
+  }
+  input {
+    accent-color: var(--blue);
+    cursor: pointer;
+    margin: 0;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 34px;
+  }
+  input:not([type="range"]) {
+    height: 18px;
+    width: 18px;
+  }
+  fieldset {
+    margin: 12px 0 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    font-size: 14px;
+  }
+  legend {
+    font-weight: 700;
+  }
+  .bar {
+    overflow: hidden;
+    background: #dce4f6;
+    border-radius: 5px;
+    height: 9px;
+    margin: 10px 0;
+  }
+  .bar span {
+    display: block;
+    background: var(--blue);
+    height: 100%;
+  }
+  .split {
+    background: #1b2c52;
+  }
+  .split span {
+    margin-left: auto;
+  }
+  output {
+    display: block;
+    color: #036b4b;
+    font-weight: 650;
+    font-size: 15px;
+    margin-top: 8px;
+    white-space: pre-wrap;
+  }
+  output[data-alert="true"] {
+    color: #a7351c;
+  }
+  output:empty {
+    display: none;
+  }
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .slots div {
+    display: grid;
+    text-align: center;
+    padding: 12px 0;
+    background: #ebf1fe;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  .slots b {
+    font-size: 23px;
+  }
+  button {
+    font-size: 15px;
+    margin: 16px 0 0;
+    min-height: 44px;
+  }
+  @media (max-width: 500px) {
+    .lab {
+      padding: 16px;
+    }
+  }
+</style>

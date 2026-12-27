@@ -1,0 +1,224 @@
+---
+import { X, Copy, Mail, ArrowUpRight, ChevronDown } from "@lucide/astro";
+import { services } from "../data/site";
+interface Props {
+  en: boolean;
+}
+const { en } = Astro.props;
+const categories = [
+  en ? "One-on-one tutoring" : "一对一课程咨询",
+  ...services(en).map((item) => item.name),
+  en ? "Other project" : "其他项目合作",
+];
+const prompts = en
+  ? [
+      "Which course are you interested in? Tell me your goal, time zone and availability.",
+      "What platform do you use? What would you like the team to improve?",
+      "Which lab are you working on? What have you tried so far?",
+      "What runs your website? Which regions or pages are affected?",
+      "Describe the issue, desired outcome and timeline.",
+    ]
+  : [
+      "想学哪门课？可以写下学习目标、所在时区和方便上课的时间。",
+      "你们使用哪个云平台？希望优化架构、控制成本，还是安排内训？",
+      "课程实验的要求是什么？你已经尝试了哪些方法？",
+      "网站用的是什么技术栈？哪些地区或页面访问有问题？",
+      "简要描述项目现状、期望结果和时间安排。",
+    ];
+---
+
+<dialog aria-labelledby="contact-title" id="contact">
+  <button class="icon-btn close" aria-label={en ? "Close" : "关闭"}>
+    <X size={21} />
+  </button>
+  <h2 id="contact-title">{en ? "Get in touch" : "联系我"}</h2>
+  <p>
+    {en
+      ? "Open a draft in your email app, or copy my address."
+      : "用邮件聊聊你的需求，也可以直接复制邮箱。"}
+  </p>
+  <div class="address">
+    <Mail size={19} />
+    <a href="mailto:1669186321@qq.com">1669186321@qq.com</a>
+    <button class="copy" aria-live="polite">
+      <Copy size={16} />
+      <span>{en ? "Copy" : "复制"}</span>
+    </button>
+  </div>
+  <label for="subject">{en ? "Topic" : "咨询类型"}</label>
+  <div class="picker">
+    <select id="subject">
+      {categories.map((name, i) => (
+        <option data-prompt={prompts[i]}>{name}</option>
+      ))}
+    </select>
+    <ChevronDown size={17} />
+  </div>
+  <label for="message">{en ? "Details (optional)" : "需求描述（选填）"}</label>
+  <textarea id="message" rows="4" maxlength="400" placeholder={prompts[0]}></textarea>
+  <p class="note">
+    {en
+      ? "Leave out credentials and private data. Review and send the draft in your mail app."
+      : "请勿填写密码、密钥等敏感信息。打开草稿后，需在邮箱中确认发送。"}
+  </p>
+  <a class="btn primary compose" href="mailto:1669186321@qq.com">
+    {en ? "Open email draft" : "打开邮件草稿"}
+    <ArrowUpRight size={19} />
+  </a>
+</dialog>
+<script>
+  const modal = document.querySelector<HTMLDialogElement>("#contact")!;
+  const subject = modal.querySelector("select")!;
+  const message = modal.querySelector("textarea")!;
+  const compose = modal.querySelector<HTMLAnchorElement>(".compose")!;
+  const copy = modal.querySelector<HTMLButtonElement>(".copy")!;
+  const copyLabel = copy.querySelector("span")!;
+  const label = copyLabel.textContent;
+  const en = document.documentElement.lang === "en";
+  const email = modal.querySelector(".address a")!.textContent!.trim();
+  const update = () => {
+    message.placeholder = subject.selectedOptions[0].dataset.prompt!;
+    const title = encodeURIComponent("[CloudOps Lab] " + subject.value);
+    const body =
+      message.value.trim() ||
+      (en ? "I’d like to discuss " : "你好，我想咨询") + subject.value + (en ? "." : "。");
+    compose.href = "mailto:" + email + "?subject=" + title + "&body=" + encodeURIComponent(body);
+  };
+  document.querySelectorAll<HTMLButtonElement>("[data-contact]").forEach((button) => {
+    button.addEventListener("click", () => {
+      subject.selectedIndex = Number(button.dataset.contact);
+      if (button.dataset.topic && !message.value)
+        message.value =
+          (en ? "I'd like help with " : "我想了解") + button.dataset.topic + (en ? "." : " 课程。");
+      copyLabel.textContent = label;
+      update();
+      modal.showModal();
+    });
+  });
+  subject.addEventListener("change", update);
+  message.addEventListener("input", update);
+  modal.querySelector(".close")!.addEventListener("click", () => modal.close());
+  modal.addEventListener("click", (event) => {
+    if (event.target !== modal) return;
+    const r = modal.getBoundingClientRect();
+    if (
+      event.clientX < r.left ||
+      event.clientX > r.right ||
+      event.clientY < r.top ||
+      event.clientY > r.bottom
+    )
+      modal.close();
+  });
+  let timer: number;
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      copyLabel.textContent = en ? "Copied" : "已复制";
+    } catch {
+      const selection = window.getSelection();
+      selection?.selectAllChildren(modal.querySelector(".address a")!);
+      copyLabel.textContent = en ? "Copy manually" : "请手动复制";
+    }
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      copyLabel.textContent = label;
+    }, 2500);
+  });
+</script>
+<style>
+  dialog {
+    width: min(490px, 92vw);
+    max-height: 90dvh;
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    color: var(--ink);
+    box-shadow: 0 20px 70px #11204c30;
+  }
+  dialog::backdrop {
+    background: #0b153966;
+    backdrop-filter: blur(4px);
+  }
+  .close {
+    position: absolute;
+    right: 15px;
+    top: 15px;
+  }
+  h2 {
+    font-size: 26px;
+    margin: 0 0 6px;
+  }
+  p {
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .address {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+    background: var(--ice);
+    padding: 6px 12px;
+    border-radius: 10px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .copy {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    min-height: 44px;
+  }
+  .picker {
+    position: relative;
+  }
+  .picker svg {
+    position: absolute;
+    right: 14px;
+    top: 16px;
+    pointer-events: none;
+  }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin: 18px 0 7px;
+  }
+  select,
+  textarea {
+    width: 100%;
+    padding: 12px 14px;
+    appearance: none;
+    color: var(--ink);
+    border: 1px solid #c5cede;
+    border-radius: 9px;
+    font: inherit;
+    background: white;
+  }
+  select {
+    cursor: pointer;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 110px;
+  }
+  .note {
+    font-size: 13px;
+    margin: 4px 0 18px;
+  }
+  .compose {
+    width: 100%;
+  }
+  @media (max-width: 500px) {
+    dialog {
+      padding: 24px 20px;
+    }
+    .address {
+      font-size: 14px;
+      gap: 6px;
+    }
+  }
+</style>

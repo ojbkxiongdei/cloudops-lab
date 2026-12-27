@@ -1,0 +1,176 @@
+---
+import { ArrowUpRight, Check, ChevronDown, Globe, Mail, Menu, X } from "@lucide/astro";
+import "@fontsource-variable/manrope";
+import "../styles/global.css";
+import Contact from "./Contact.astro";
+import { home, root } from "../data/site";
+
+interface Props {
+  en: boolean;
+  path?: string;
+  title: string;
+  description: string;
+}
+const { en, path = "", title, description } = Astro.props;
+const sections = ["home", "courses", "services", "faq"];
+const labels = en
+  ? ["Home", "Courses", "Services", "FAQ"]
+  : ["首页", "实战课程", "技术服务", "常见问题"];
+const current = path ? "courses" : "home";
+const canonical = new URL(home(en) + path, Astro.site);
+const languageLinks = [
+  { label: "简体中文", code: "zh-CN", url: home(false) + path },
+  { label: "English", code: "en", url: home(true) + path },
+];
+const lang = en ? "en" : "zh-CN";
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · CloudOps Lab</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href={root + "mark.svg"} type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    {languageLinks.map(({ code, url }) => (
+      <link rel="alternate" hreflang={code} href={new URL(url, Astro.site)} />
+    ))}
+    <meta property="og:title" content={title + " · CloudOps Lab"} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <slot name="head" />
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">
+      {en ? "Skip to content" : "跳到正文"}
+    </a>
+    <header class="masthead">
+      <div class="wrap bar">
+        <a class="brand" href={home(en)} aria-label="CloudOps Lab">
+          <img width="45" height="37" src={root + "mark.svg"} alt="" />
+          <span>
+            CloudOps <strong>Lab</strong>
+          </span>
+        </a>
+        <nav id="nav" aria-label={en ? "Main" : "主导航"}>
+          {sections.map((key, i) => (
+            <a
+              href={home(en) + "#" + key}
+              data-target={key}
+              aria-current={key === current ? "location" : undefined}
+            >
+              {labels[i]}
+            </a>
+          ))}
+        </nav>
+        <div class="controls">
+          <details class="language">
+            <summary aria-label={en ? "Language, English" : "切换语言，当前中文"}>
+              <Globe size={18} />
+              {en ? "EN" : "中文"}
+              <ChevronDown size={14} />
+            </summary>
+            <div class="pop">
+              {languageLinks.map(({ label, code, url }) => (
+                <a lang={code} href={url} aria-current={lang === code ? "page" : undefined}>
+                  {label} {lang === code && <Check size={16} />}
+                </a>
+              ))}
+            </div>
+          </details>
+          <button class="btn primary head-contact" data-contact="0">
+            {en ? "Contact" : "联系我"}
+            <ArrowUpRight size={18} />
+          </button>
+          <button
+            class="mobile-nav icon-btn"
+            aria-label={en ? "Menu" : "菜单"}
+            aria-controls="nav"
+            aria-expanded="false"
+          >
+            <Menu />
+            <X />
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer>
+      <div class="wrap footer-inner">
+        <div class="brand">
+          <img width="32" height="26" src={root + "mark.svg"} alt="" />
+          <span>
+            CloudOps <strong>Lab</strong>
+          </span>
+        </div>
+        <small>© {new Date().getFullYear()} CloudOps Lab</small>
+        <a href="mailto:1669186321@qq.com">
+          <Mail size={17} />
+          1669186321@qq.com
+        </a>
+      </div>
+    </footer>
+    <Contact en={en} />
+    <script>
+      const menu = document.querySelector<HTMLButtonElement>(".mobile-nav")!;
+      const nav = document.querySelector("#nav")!;
+      const language = document.querySelector<HTMLDetailsElement>(".language")!;
+      const setMenu = (show: boolean) => {
+        menu.setAttribute("aria-expanded", String(show));
+        nav.classList.toggle("visible", show);
+      };
+      document.addEventListener("click", (event) => {
+        const el = event.target as Element;
+        setMenu(menu.contains(el) && !nav.classList.contains("visible"));
+        if (!language.contains(el)) language.open = false;
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        if (language.open) {
+          language.open = false;
+          language.querySelector("summary")?.focus();
+        } else if (nav.classList.contains("visible")) {
+          setMenu(false);
+          menu.focus();
+        }
+      });
+      document.addEventListener("focusin", (event) => {
+        const el = event.target as Element;
+        if (!language.contains(el)) language.open = false;
+        if (!menu.contains(el) && !nav.contains(el)) setMenu(false);
+      });
+      const links = Array.from(nav.querySelectorAll("a"));
+      if (document.getElementById("home")) {
+        const track = () => {
+          const bottom =
+            window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3;
+          const current = bottom
+            ? links.at(-1)
+            : links
+                .filter(
+                  (link) =>
+                    document.getElementById(link.dataset.target!)!.getBoundingClientRect().top <= 135,
+                )
+                .at(-1);
+          links.forEach((link) => {
+            if (link === current) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
+          });
+        };
+        track();
+        window.addEventListener("scroll", track, { passive: true });
+      }
+      document.querySelectorAll<HTMLAnchorElement>(".language a").forEach((link) => {
+        link.addEventListener("click", () => {
+          link.hash = location.hash;
+        });
+      });
+    </script>
+  </body>
+</html>
