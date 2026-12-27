@@ -12,6 +12,7 @@ import Progress from "../../../../components/Progress.astro";
 import Lab from "../../../../components/Lab.astro";
 import { courses, reference, type Course } from "../../../../data/courses";
 import { root, home, courseLink } from "../../../../data/site";
+import { details, serviceLink } from "../../../../data/services";
 
 export function getStaticPaths() {
   return [false, true].flatMap((en) =>
@@ -33,6 +34,9 @@ const lesson = course.lessons[i];
 const library = home(en) + "courses/";
 const path = "learn/" + course.id + "/" + (i + 1) + "/";
 const isLast = i === course.lessons.length - 1;
+const relevant = details(en).filter((item) =>
+  [item.example, item.more].some(([key, n]) => key === course.id && n === i + 1),
+);
 ---
 
 <Layout en={en} title={lesson.title + " · " + course.name} path={path} description={lesson.intro}>
@@ -72,14 +76,31 @@ const isLast = i === course.lessons.length - 1;
       </div>
       <h1>{lesson.title}</h1>
       <p class="lead">{lesson.intro}</p>
+      <h2 class="guide" id="walkthrough">
+        {en ? "Worked example" : "分步讲解"}
+      </h2>
       <ol>
         {lesson.steps.map((step) => (
           <li>{step}</li>
         ))}
       </ol>
       <pre><code>{lesson.example}</code></pre>
-      <a class="text-link reference" href={reference(course)} rel="noopener noreferrer" target="_blank">
-        {en ? "Read the official guide" : "延伸阅读 · 官方文档"} <ArrowUpRight size={16} />
+      <a
+        class="text-link reference"
+        href={reference(course, i)}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        {en ? "Source" : "参考资料"} ·{" "}
+        {
+          {
+            sre: "Google SRE Workbook",
+            aws: "AWS Documentation",
+            gcp: "Google Cloud Docs",
+            azure: "Microsoft Learn",
+          }[course.id]
+        }{" "}
+        <ArrowUpRight size={16} />
       </a>
       {i === (course.id === "azure" ? 2 : 1) && <Lab en={en} id={course.id} />}
       <section
@@ -122,10 +143,25 @@ const isLast = i === course.lessons.length - 1;
         <MessagesSquare size={18} />
         {en ? "Ask a tutor" : "预约一对一辅导"}
       </button>
+      {relevant.map((s) => (
+        <a class="text-link" href={serviceLink(en, s.index)}>
+          {s.title}
+          <ArrowRight size={17} />
+        </a>
+      ))}
     </article>
   </div>
 </Layout>
 <style>
+  .guide {
+    margin-top: 24px;
+  }
+  .guide + ol {
+    margin-top: 12px;
+  }
+  .next + button + a {
+    margin-top: 24px;
+  }
   .reader {
     display: grid;
     grid-template-columns: minmax(245px, 27%) minmax(0, 740px);

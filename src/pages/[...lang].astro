@@ -1,11 +1,12 @@
 ---
-import { Image, getImage } from "astro:assets";
+import { Image } from "astro:assets";
 import { ArrowRight, ArrowUpRight, MessagesSquare, Plus, BookOpen, Check, Mail } from "@lucide/astro";
 import station from "../assets/cloud-station.png";
 import illustrations from "../assets/services.png";
 import Layout from "../components/Layout.astro";
 import { root, home, services, faq, courseLink } from "../data/site";
 import { courses } from "../data/courses";
+import { serviceLink } from "../data/services";
 import "../styles/home.css";
 
 export function getStaticPaths() {
@@ -13,15 +14,15 @@ export function getStaticPaths() {
 }
 
 const en = Astro.params.lang === "en";
-const title = en ? "Hands-on SRE and cloud engineering" : "SRE 与云计算实战教学与服务";
+const title = en
+  ? "SRE, AWS, GCP & Azure courses and cloud consulting"
+  : "SRE、AWS、GCP、Azure 实战课程与云运维咨询";
 const description = en
   ? "Learn SRE, AWS, Google Cloud and Azure with practical lessons. Get one-on-one tutoring, cloud architecture reviews and support for international websites."
   : "从 SRE 到 AWS、GCP 和 Azure，提供免费实战课程、一对一辅导、企业云架构咨询与出海独立站运维。";
-const social = await getImage({ src: station, width: 1200, format: "jpg", quality: 86 });
 ---
 
 <Layout en={en} title={title} description={description}>
-  <meta slot="head" property="og:image" content={new URL(social.src, Astro.site)} />
   <section class="hero" id="home">
     <div class="wrap hero-inner">
       <div class="intro">
@@ -112,7 +113,9 @@ const social = await getImage({ src: station, width: 1200, format: "jpg", qualit
                 style={{ transform: "translateX(-" + (i * 100) / 3 + "%)" }}
               />
             </div>
-            <h3>{s.name}</h3>
+            <h3>
+              <a href={serviceLink(en, i)}>{s.name}</a>
+            </h3>
             <p>{s.text}</p>
             <ul>
               {s.items.map((item) => (
@@ -122,10 +125,15 @@ const social = await getImage({ src: station, width: 1200, format: "jpg", qualit
                 </li>
               ))}
             </ul>
-            <button class="text-link" data-contact={i + 1}>
-              {en ? "Get in touch" : "咨询服务"}
-              <ArrowRight size={17} />
-            </button>
+            <div class="service-links">
+              <button class="text-link" data-contact={i + 1}>
+                {en ? "Get in touch" : "提交需求"}
+                <ArrowRight size={17} />
+              </button>
+              <a class="text-link" href={serviceLink(en, i)}>
+                {en ? "Details" : "服务详情"}
+              </a>
+            </div>
           </article>
         ))}
       </div>

@@ -12,11 +12,20 @@ const en = Astro.params.lang === "en";
 const title = en ? "Course library" : "全部课程";
 const list = courses(en);
 const description = en
-  ? "Pick a topic and test your understanding with a short exercise after each lesson."
-  : "选择一条路线开始学习。每节课都有场景讲解和随堂练习，答对后在本机记录进度。";
+  ? "Study SRE error budgets, AWS S3 and CloudFront, Google Cloud Run and Azure App Service in 12 free lessons. Try four browser labs without a cloud account."
+  : "12 节免费课程覆盖 SRE 错误预算、AWS 静态站、GCP 容器灰度发布和 Azure 部署槽。4 个模拟实验无需云账号，练习进度保存在本机。";
 ---
 
-<Layout en={en} title={title} path="courses/" description={description}>
+<Layout
+  en={en}
+  title={
+    en
+      ? "12 free SRE, AWS, Google Cloud and Azure lessons"
+      : "SRE 与云计算课程目录 | AWS、GCP、Azure 免费实验"
+  }
+  path="courses/"
+  description={description}
+>
   <div class="wrap library">
     <a class="text-link" href={home(en) + "#courses"}>
       <ArrowLeft size={17} />
@@ -29,11 +38,12 @@ const description = en
     <p>{description}</p>
     <div class="shelf">
       {list.map((course) => (
-        <section class={course.id}>
+        <section class={course.id} id={course.id}>
           <div class="course-title">
             <img class="course-icon" width="54" height="44" src={root + course.id + ".svg"} alt="" />
             <h2>{course.name}</h2>
           </div>
+          <p class="summary">{course.description}</p>
           <ol>
             {course.lessons.map((lesson, i) => (
               <li>
@@ -88,7 +98,11 @@ const description = en
     display: flex;
     align-items: center;
     gap: 18px;
-    margin-bottom: 22px;
+    margin-bottom: 12px;
+  }
+  .summary {
+    font-size: 15px;
+    margin-bottom: 18px;
   }
   h2 {
     font-size: 23px;

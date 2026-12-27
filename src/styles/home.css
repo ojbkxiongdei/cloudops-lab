@@ -248,7 +248,20 @@
 .service-grid li svg {
   color: var(--blue);
 }
-.service-grid button,
+.service-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.service-links a {
+  color: var(--muted);
+}
+.service-links a:hover,
+.service-grid h3 a:hover {
+  color: var(--blue);
+}
+.service-links,
 .questions button {
   margin-top: 16px;
 }
@@ -425,7 +438,7 @@
   .service-grid p {
     margin-bottom: 14px;
   }
-  .service-grid button {
+  .service-links {
     margin-top: 6px;
   }
   .spot {

@@ -1,6 +1,7 @@
 ---
-import { X, Copy, Mail, ArrowUpRight, ChevronDown } from "@lucide/astro";
+import { X, Copy, ChevronDown, Send, Check, ShieldCheck, LoaderCircle } from "@lucide/astro";
 import { email, services } from "../data/site";
+import { endpoint, usesFormSubmit } from "../data/inquiry";
 interface Props {
   en: boolean;
 }
@@ -31,82 +32,243 @@ const prompts = en
   <button class="icon-btn close" aria-label={en ? "Close" : "关闭"}>
     <X size={21} />
   </button>
-  <h2 id="contact-title">{en ? "Get in touch" : "联系我"}</h2>
-  <p>
-    {en
-      ? "Open a draft in your email app, or copy my address."
-      : "用邮件聊聊你的需求，也可以直接复制邮箱。"}
-  </p>
-  <div class="address">
-    <Mail size={19} />
-    <a href={"mailto:" + email}>{email}</a>
-    <button class="copy" aria-live="polite">
-      <Copy size={16} />
-      <span>{en ? "Copy" : "复制"}</span>
-    </button>
+  <div class="form-pane">
+    <h2 id="contact-title">{en ? "Tell me what you need" : "提交需求"}</h2>
+    <p>
+      {en
+        ? "I’ll review your request and reply by email."
+        : "提交后我会通过邮件回复，与你确认细节和报价。"}
+    </p>
+    <form method="post" action={endpoint} novalidate>
+      <fieldset>
+        <div class="row">
+          <div>
+            <label for="subject">{en ? "Service" : "咨询类型"}</label>
+            <div class="picker">
+              <select id="subject" name="category" required>
+                {categories.map((name, i) => (
+                  <option value={i} data-prompt={prompts[i]}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={16} />
+            </div>
+          </div>
+          <div>
+            <label for="sender">
+              {en ? "Name" : "称呼"} <small>{en ? "(optional)" : "（选填）"}</small>
+            </label>
+            <input
+              id="sender"
+              name="name"
+              autocomplete="name"
+              maxlength="60"
+              placeholder={en ? "Your name" : "怎么称呼你？"}
+            />
+          </div>
+        </div>
+        <label for="reply">{en ? "Reply email" : "回复邮箱"}</label>
+        <input
+          id="reply"
+          type="email"
+          name="email"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="name@example.com"
+          maxlength="254"
+          required
+          aria-describedby="email-error"
+        />
+        <div class="error" id="email-error"></div>
+        <label for="message">
+          {en ? "Your request" : "需求描述"}
+          <small class="count">0 / 2000</small>
+        </label>
+        <textarea
+          id="message"
+          name="message"
+          rows="4"
+          minlength="5"
+          maxlength="2000"
+          required
+          aria-describedby="message-error"
+          placeholder={prompts[0]}
+        ></textarea>
+        <div class="error" id="message-error"></div>
+        <div class="trap" aria-hidden="true">
+          <label>
+            Website
+            <input name="website" type="text" autocomplete="off" tabindex="-1" />
+          </label>
+        </div>
+        <p class="note">
+          <ShieldCheck size={17} />
+          <span>
+            {usesFormSubmit &&
+              (en
+                ? "FormSubmit forwards requests and retains them for 30 days. "
+                : "需求由 FormSubmit 转发并保留 30 天。")}
+            {en ? "Leave out passwords, keys and customer data." : "请勿填写密码、密钥或客户隐私。"}
+          </span>
+        </p>
+      </fieldset>
+      <div class="error" role="alert"></div>
+      <button class="btn primary submit" type="submit">
+        <span>{en ? "Send request" : "提交需求"}</span>
+        <Send class="send-icon" size={18} />
+        <LoaderCircle class="spinner" size={18} />
+      </button>
+    </form>
+    <div class="alternative">
+      <span>{email}</span>
+      <button class="copy" aria-live="polite">
+        <Copy size={14} />
+        <span>{en ? "Copy email" : "复制邮箱"}</span>
+      </button>
+    </div>
   </div>
-  <label for="subject">{en ? "Topic" : "咨询类型"}</label>
-  <div class="picker">
-    <select id="subject">
-      {categories.map((name, i) => (
-        <option data-prompt={prompts[i]}>{name}</option>
-      ))}
-    </select>
-    <ChevronDown size={17} />
+  <div class="receipt" hidden>
+    <div class="seal">
+      <Check size={32} />
+    </div>
+    <h2 tabindex="-1">{en ? "Request submitted" : "需求已提交"}</h2>
+    <p>{en ? "I’ll reply to" : "我会通过以下邮箱与你联系"}</p>
+    <strong></strong>
+    <button class="btn primary finish">{en ? "Done" : "完成"}</button>
   </div>
-  <label for="message">{en ? "Details (optional)" : "需求描述（选填）"}</label>
-  <textarea id="message" rows="4" maxlength="400" placeholder={prompts[0]}></textarea>
-  <p class="note">
-    {en
-      ? "Leave out credentials and private data. Review and send the draft in your mail app."
-      : "请勿填写密码、密钥等敏感信息。打开草稿后，需在邮箱中确认发送。"}
-  </p>
-  <a class="btn primary compose" href={"mailto:" + email}>
-    {en ? "Open email draft" : "打开邮件草稿"}
-    <ArrowUpRight size={19} />
-  </a>
 </dialog>
 <script>
+  import { deliver } from "../data/inquiry";
   const modal = document.querySelector<HTMLDialogElement>("#contact")!;
-  const subject = modal.querySelector("select")!;
-  const message = modal.querySelector("textarea")!;
-  const compose = modal.querySelector<HTMLAnchorElement>(".compose")!;
-  const copy = modal.querySelector<HTMLButtonElement>(".copy")!;
-  const copyLabel = copy.querySelector("span")!;
-  const label = copyLabel.textContent;
+  const form = modal.querySelector("form")!;
+  const pane = modal.querySelector<HTMLElement>(".form-pane")!;
+  const receipt = modal.querySelector<HTMLElement>(".receipt")!;
+  const subject = form.querySelector("select")!;
+  const message = form.querySelector("textarea")!;
+  const reply = form.querySelector<HTMLInputElement>("#reply")!;
+  const send = form.querySelector<HTMLButtonElement>(".submit")!;
+  const fields = form.querySelector("fieldset")!;
+  const alert = form.querySelector<HTMLElement>('[role="alert"]')!;
   const en = document.documentElement.lang === "en";
-  const email = modal.querySelector(".address a")!.textContent!.trim();
-  const drafts = new Map<number, string>();
-  const update = () => {
+  const drafts = new Map<string, string>();
+  let active = subject.value;
+  let requestId = "";
+  let previous = "";
+  function count() {
+    modal.querySelector(".count")!.textContent = message.value.length + " / 2000";
+  }
+  function showCategory(value: string) {
+    subject.value = value;
+    active = value;
     message.placeholder = subject.selectedOptions[0].dataset.prompt!;
-    const title = encodeURIComponent("[CloudOps Lab] " + subject.value);
-    const body =
-      message.value.trim() ||
-      (en ? "I’d like to discuss " : "你好，我想咨询") + subject.value + (en ? "." : "。");
-    compose.href =
-      "mailto:" +
-      email +
-      "?subject=" +
-      title +
-      "&body=" +
-      encodeURIComponent(body.replace(/\n/g, "\r\n"));
-  };
+    message.value = drafts.get(value) ?? "";
+    count();
+  }
+  function error(field: HTMLInputElement | HTMLTextAreaElement, reason = "") {
+    field.setAttribute("aria-invalid", String(!!reason));
+    form.querySelector("#" + field.name + "-error")!.textContent = reason;
+  }
   document.querySelectorAll<HTMLButtonElement>("[data-contact]").forEach((button) => {
     button.addEventListener("click", () => {
-      subject.selectedIndex = Number(button.dataset.contact);
-      message.value = drafts.get(subject.selectedIndex) ?? "";
-      if (button.dataset.topic && !message.value)
-        message.value =
-          (en ? "I'd like help with " : "我想了解") + button.dataset.topic + (en ? "." : " 课程。");
-      copyLabel.textContent = label;
-      update();
+      if (!send.disabled) {
+        pane.hidden = false;
+        receipt.hidden = true;
+        modal.setAttribute("aria-labelledby", "contact-title");
+        showCategory(button.dataset.contact!);
+        if (button.dataset.topic && !message.value)
+          message.value =
+            (en ? "I’d like help with " : "我想了解 ") + button.dataset.topic + (en ? "." : " 课程。");
+        count();
+        error(reply);
+        error(message);
+        alert.textContent = "";
+      }
       modal.showModal();
+      modal.scrollTop = 0;
     });
   });
-  subject.addEventListener("change", update);
-  modal.addEventListener("close", () => drafts.set(subject.selectedIndex, message.value));
-  message.addEventListener("input", update);
-  modal.querySelector(".close")!.addEventListener("click", () => modal.close());
+  form.addEventListener("input", (event) => {
+    if (event.target === reply) error(reply);
+    if (event.target === message) error(message);
+    alert.textContent = "";
+    count();
+  });
+  subject.addEventListener("change", () => {
+    drafts.set(active, message.value);
+    showCategory(subject.value);
+    error(message);
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (send.disabled) return;
+    const validEmail = reply.validity.valid && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reply.value);
+    const validMessage = message.value.trim().length >= 5;
+    error(reply, validEmail ? "" : en ? "Enter a valid email address." : "请输入有效的邮箱地址。");
+    error(
+      message,
+      validMessage
+        ? ""
+        : en
+          ? "Please write at least 5 characters."
+          : "请至少填写 5 个字符，简单说明你的需求。",
+    );
+    if (!validEmail || !validMessage) {
+      (validEmail ? message : reply).focus();
+      return;
+    }
+    const data = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
+    const payload = { ...data, language: en ? "en" : "zh-CN", page: location.pathname };
+    const snapshot = JSON.stringify(payload);
+    if (snapshot !== previous) requestId = crypto.randomUUID();
+    previous = snapshot;
+    fields.disabled = send.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    send.querySelector("span")!.textContent = en ? "Sending…" : "正在提交…";
+    alert.textContent = "";
+    try {
+      const result = await deliver(form.action, { ...payload, requestId });
+      if (result === "activation") {
+        alert.textContent = en
+          ? "The site owner needs to activate email delivery. Your request may be queued. For urgent matters, copy the address below."
+          : "站点邮箱正在等待验证，需求可能延迟送达。无需重复提交，紧急情况可复制下方邮箱联系。";
+        return;
+      }
+      if (result === "limited") {
+        alert.textContent = en
+          ? "Too many requests. Please try later or copy the contact address below."
+          : "提交过于频繁，请稍后重试或复制下方邮箱联系。";
+        return;
+      }
+      if (result !== "accepted") throw new Error("Unconfirmed submission");
+      receipt.querySelector("strong")!.textContent = reply.value;
+      pane.hidden = true;
+      receipt.hidden = false;
+      const title = receipt.querySelector("h2")!;
+      title.id = "receipt-title";
+      modal.setAttribute("aria-labelledby", title.id);
+      title.focus();
+      drafts.clear();
+      form.reset();
+      previous = "";
+    } catch {
+      alert.textContent = en
+        ? "We couldn’t confirm submission. Your text is still here. Retry or copy the email address below."
+        : "未能确认提交结果，内容已保留。请重试，或复制下方邮箱联系。";
+    } finally {
+      fields.disabled = send.disabled = false;
+      form.removeAttribute("aria-busy");
+      send.querySelector("span")!.textContent = en ? "Send request" : "提交需求";
+      if (alert.textContent) alert.scrollIntoView({ block: "nearest" });
+    }
+  });
+  modal.addEventListener("close", () => {
+    if (!pane.hidden) drafts.set(active, message.value);
+  });
+  modal
+    .querySelectorAll(".close,.finish")
+    .forEach((button) => button.addEventListener("click", () => modal.close()));
   modal.addEventListener("click", (event) => {
     if (event.target !== modal) return;
     const r = modal.getBoundingClientRect();
@@ -118,27 +280,30 @@ const prompts = en
     )
       modal.close();
   });
+  const copy = modal.querySelector<HTMLButtonElement>(".copy")!;
+  const label = copy.querySelector("span")!;
+  const address = modal.querySelector(".alternative > span")!;
   let timer: number;
   copy.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(email);
-      copyLabel.textContent = en ? "Copied" : "已复制";
+      await navigator.clipboard.writeText(address.textContent!.trim());
+      label.textContent = en ? "Copied" : "已复制";
     } catch {
-      const selection = window.getSelection();
-      selection?.selectAllChildren(modal.querySelector(".address a")!);
-      copyLabel.textContent = en ? "Copy manually" : "请手动复制";
+      window.getSelection()?.selectAllChildren(address);
+      label.textContent = en ? "Copy manually" : "请手动复制";
     }
     clearTimeout(timer);
     timer = window.setTimeout(() => {
-      copyLabel.textContent = label;
+      label.textContent = en ? "Copy email" : "复制邮箱";
     }, 2500);
   });
 </script>
 <style>
   dialog {
-    width: min(490px, 92vw);
-    max-height: 90dvh;
-    padding: 32px;
+    width: min(540px, 94vw);
+    max-height: 92dvh;
+    overscroll-behavior: contain;
+    padding: 32px 32px 16px;
     border: 1px solid var(--line);
     border-radius: 20px;
     color: var(--ink);
@@ -155,38 +320,33 @@ const prompts = en
   }
   h2 {
     font-size: 26px;
-    margin: 0 0 6px;
+    margin: 0 36px 5px 0;
+    letter-spacing: -0.03em;
   }
   p {
     font-size: 15px;
     color: var(--muted);
   }
-  .address {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 20px 0;
-    background: var(--ice);
-    padding: 6px 12px;
-    border-radius: 10px;
-    color: var(--blue);
-    font-weight: 700;
+  fieldset {
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    border: 0;
   }
-  .copy {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 13px;
-    min-height: 44px;
+  .row {
+    display: grid;
+    grid-template-columns: 1.24fr 1fr;
+    gap: 14px;
+  }
+  .row > div {
+    min-width: 0;
   }
   .picker {
     position: relative;
   }
   .picker svg {
     position: absolute;
-    right: 14px;
+    right: 11px;
     top: 16px;
     pointer-events: none;
   }
@@ -194,40 +354,157 @@ const prompts = en
     display: block;
     font-size: 14px;
     font-weight: 700;
-    margin: 18px 0 7px;
+    margin: 16px 0 6px;
+  }
+  small {
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .count {
+    float: right;
   }
   select,
-  textarea {
+  textarea,
+  input {
+    display: block;
+    min-width: 0;
     width: 100%;
-    padding: 12px 14px;
+    padding: 10px 12px;
     appearance: none;
     color: var(--ink);
-    border: 1px solid #c5cede;
+    border: 1px solid #b7c3d6;
     border-radius: 9px;
     font: inherit;
     background: white;
   }
   select {
     cursor: pointer;
+    padding-right: 30px;
   }
   textarea {
     resize: vertical;
-    min-height: 110px;
+    min-height: 94px;
+  }
+  ::placeholder {
+    color: #69768a;
+  }
+  .note,
+  .alternative,
+  .copy {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
   }
   .note {
-    font-size: 13px;
-    margin: 4px 0 18px;
+    margin: 13px 0 18px;
+    align-items: flex-start;
   }
-  .compose {
+  .note svg {
+    margin-top: 2px;
+    color: var(--blue);
+  }
+  .alternative {
+    justify-content: center;
+    flex-wrap: wrap;
+    font-weight: 550;
+    gap: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .copy {
+    color: var(--blue);
+    min-height: 44px;
+    font-weight: 650;
+  }
+  .submit,
+  .finish {
     width: 100%;
   }
-  @media (max-width: 500px) {
-    dialog {
-      padding: 24px 20px;
+  .spinner,
+  .submit:disabled .send-icon {
+    display: none;
+  }
+  .submit:disabled {
+    cursor: wait;
+    opacity: 0.8;
+  }
+  .submit:disabled .spinner {
+    display: block;
+    animation: rotate 1s linear infinite;
+  }
+  @keyframes rotate {
+    to {
+      transform: rotate(360deg);
     }
-    .address {
-      font-size: 14px;
-      gap: 6px;
+  }
+  .error:not(:empty) {
+    font-size: 14px;
+    color: #ac231a;
+    margin-top: 6px;
+  }
+  [role="alert"]:not(:empty) {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    background: #fff2ee;
+    border-radius: 8px;
+  }
+  [aria-invalid="true"] {
+    border-color: #ac231a;
+  }
+  .receipt {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .receipt h2 {
+    margin: 12px 0 6px;
+  }
+  .receipt strong {
+    display: block;
+    margin: 4px 0 24px;
+    overflow-wrap: anywhere;
+  }
+  .seal {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #dbfaee;
+    color: #007650;
+    display: grid;
+    place-items: center;
+    margin: auto;
+  }
+  .trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  @media (max-width: 520px) {
+    dialog {
+      padding: 21px 19px 10px;
+    }
+    .close {
+      right: 7px;
+      top: 9px;
+    }
+    .row {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    label {
+      margin-top: 12px;
+    }
+    textarea {
+      height: 110px;
+    }
+    .alternative {
+      gap: 7px;
+    }
+    .note {
+      margin-bottom: 12px;
     }
   }
 </style>

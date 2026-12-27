@@ -37,11 +37,16 @@ test("中英文首页、目录及每条路线的课程都能独立访问", () =>
   }
 });
 
-test("每个页面都包含可用的咨询邮箱，页面内部链接、锚点和资源在产物中存在", () => {
-  assert.equal(pages.length, 28);
+test("每个页面都采用站内提交，页面内部链接、锚点和资源在产物中存在", () => {
+  assert.equal(pages.length, 34);
   for (const file of pages) {
     const html = read(file);
-    assert.ok(html.includes("mailto:1669186321@qq.com"));
+    assert.ok(!html.includes("mailto:"));
+    assert.ok(html.includes("1669186321@qq.com"));
+    assert.match(html, /<form[^>]+method="post"[^>]+action="https:\/\//);
+    for (const field of ["category", "email", "message", "website"]) {
+      assert.match(html, new RegExp('name="' + field + '"'));
+    }
     assert.equal(html.match(/<h1\b/g)?.length, 1);
     for (const [, value] of html.matchAll(/\b(?:src|href)="([^"]+)"/g)) {
       if (/^(https?:|mailto:|data:)/.test(value)) continue;
@@ -53,5 +58,38 @@ test("每个页面都包含可用的咨询邮箱，页面内部链接、锚点�
       if (link.hash)
         assert.ok(read(target).includes('id="' + link.hash.slice(1) + '"'), file + " " + value);
     }
+  }
+});
+
+test("双语链接、结构化数据、分享图与可读索引对应同一份页面", () => {
+  const index = read("llms.txt");
+  const titles = new Set();
+  for (const file of pages) {
+    const html = read(file);
+    const url = html.match(/rel="canonical" href="([^"]+)"/)[1];
+    assert.ok(index.includes("(" + url + ")"), file);
+    const { "@graph": graph } = JSON.parse(
+      html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
+    );
+    const page = graph.find((node) => node.url === url && node["@id"] === url + "#page");
+    assert.ok(page, file);
+    assert.ok(!titles.has(page.name), page.name);
+    titles.add(page.name);
+    assert.equal(page.inLanguage, file.startsWith("en/") ? "en" : "zh-CN");
+    assert.match(page.image, /^https:\/\//);
+    assert.ok(existsSync(join("dist", new URL(page.image).pathname.slice(base.length))));
+    for (const code of ["zh-CN", "en", "x-default"]) {
+      const actual = html.match(new RegExp('hreflang="' + code + '" href="([^"]+)"'))[1];
+      const expected =
+        base + (code === "en" ? "en/" : "") + file.replace(/^en\//, "").replace(/index\.html$/, "");
+      assert.equal(new URL(actual).pathname, expected);
+    }
+    if (file.includes("services/")) assert.equal(page.mainEntity["@type"], "Service");
+    if (file.includes("learn/")) {
+      assert.equal(page.mainEntity["@type"], "LearningResource");
+      assert.ok(html.includes('href="' + page.mainEntity.citation + '"'));
+    }
+    if (file.includes("courses/")) assert.equal(page.mainEntity.itemListElement.length, 4);
+    if (page.mainEntity) assert.equal(page.breadcrumb.itemListElement.at(-1).item, url);
   }
 });

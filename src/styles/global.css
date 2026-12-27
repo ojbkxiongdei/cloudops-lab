@@ -108,7 +108,7 @@ summary {
 .language summary,
 .btn,
 .footer-inner,
-.footer-inner a,
+.footer-inner button,
 .icon-btn,
 .text-link {
   display: flex;
@@ -150,7 +150,7 @@ summary {
 #nav a:hover,
 .language summary:hover,
 .pop a[aria-current],
-.footer-inner a:hover,
+.footer-inner button:hover,
 .icon-btn:hover {
   color: var(--blue);
 }
@@ -285,7 +285,7 @@ footer {
 .footer-inner small {
   color: var(--muted);
 }
-.footer-inner a {
+.footer-inner button {
   font-size: 15px;
   font-weight: 600;
   gap: 8px;
@@ -398,7 +398,7 @@ footer {
     flex-direction: column;
     gap: 4px;
   }
-  .footer-inner a {
+  .footer-inner button {
     margin: 0;
   }
   .footer-inner small {

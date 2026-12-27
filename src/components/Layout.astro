@@ -4,6 +4,9 @@ import "@fontsource-variable/manrope";
 import "../styles/global.css";
 import Contact from "./Contact.astro";
 import { email, home, root } from "../data/site";
+import { getImage } from "astro:assets";
+import station from "../assets/cloud-station.png";
+import { graph, alternates } from "../data/search";
 
 interface Props {
   en: boolean;
@@ -16,13 +19,16 @@ const sections = ["home", "courses", "services", "faq"];
 const labels = en
   ? ["Home", "Courses", "Services", "FAQ"]
   : ["首页", "实战课程", "技术服务", "常见问题"];
-const current = path ? "courses" : "home";
+const current = path.startsWith("services/") ? "services" : path ? "courses" : "home";
 const canonical = new URL(home(en) + path, Astro.site);
 const languageLinks = [
   { label: "简体中文", code: "zh-CN", url: home(false) + path },
   { label: "English", code: "en", url: home(true) + path },
 ];
 const lang = en ? "en" : "zh-CN";
+const social = await getImage({ src: station, width: 1200, format: "jpg", quality: 86 });
+const image = new URL(social.src, Astro.site).href;
+const schema = graph({ en, path, title, description, site: Astro.site!, image });
 ---
 
 <!doctype html>
@@ -36,14 +42,27 @@ const lang = en ? "en" : "zh-CN";
     <link rel="icon" href={root + "mark.svg"} type="image/svg+xml" />
     <link rel="canonical" href={canonical} />
     <link rel="sitemap" href={new URL(root + "sitemap.xml", Astro.site)} type="application/xml" />
-    {languageLinks.map(({ code, url }) => (
+    {alternates(path).map(({ code, url }) => (
       <link rel="alternate" hreflang={code} href={new URL(url, Astro.site)} />
     ))}
     <meta property="og:title" content={title + " · CloudOps Lab"} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta name="author" content="CloudOps Lab" />
+    <meta property="og:site_name" content="CloudOps Lab" />
+    <meta property="og:locale" content={en ? "en_US" : "zh_CN"} />
+    <meta property="og:locale:alternate" content={en ? "zh_CN" : "en_US"} />
+    <meta property="og:image" content={image} />
+    <meta
+      property="og:image:alt"
+      content={en ? "CloudOps Lab cloud station" : "CloudOps Lab 云端机房"}
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="800" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:type" content={path.startsWith("learn/") ? "article" : "website"} />
     <meta property="og:url" content={canonical} />
-    <slot name="head" />
+    <script type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, "\\u003c")} />
   </head>
   <body id="top">
     <a class="skip" href="#main">
@@ -111,10 +130,10 @@ const lang = en ? "en" : "zh-CN";
           </span>
         </div>
         <small>© {new Date().getFullYear()} CloudOps Lab</small>
-        <a href={"mailto:" + email}>
+        <button data-contact="4" aria-label={en ? "Send a project request" : "提交项目需求"}>
           <Mail size={17} />
           {email}
-        </a>
+        </button>
       </div>
     </footer>
     <Contact en={en} />

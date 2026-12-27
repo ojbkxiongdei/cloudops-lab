@@ -23,7 +23,14 @@ export type Course = {
   lessons: Lesson[];
 };
 
-export const reference = (course: Course) => docs[course.id];
+export function reference(course: Course, i: number) {
+  if (course.id === "sre" && i === 2) return "https://sre.google/workbook/alerting-on-slos/";
+  if (course.id === "aws" && i === 0)
+    return "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html";
+  if (course.id === "aws" && i === 2)
+    return "https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html";
+  return docs[course.id];
+}
 
 const zh: Course[] = [
   {
