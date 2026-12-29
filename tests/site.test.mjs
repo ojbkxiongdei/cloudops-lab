@@ -38,7 +38,7 @@ test("中英文首页、目录及每条路线的课程都能独立访问", () =>
 });
 
 test("每个页面都采用站内提交，页面内部链接、锚点和资源在产物中存在", () => {
-  assert.equal(pages.length, 34);
+  assert.equal(pages.length, 46);
   for (const file of pages) {
     const html = read(file);
     assert.ok(!html.includes("mailto:"));
@@ -67,6 +67,36 @@ test("每个页面都采用站内提交，页面内部链接、锚点和资源�
   }
 });
 
+test("每个案例都有首页和服务页入口，咨询类别对应，公开正文不嵌入原件或直接标识符", () => {
+  for (const prefix of ["", "en/"]) {
+    const list = pages.filter((file) => file.startsWith(prefix + "cases/"));
+    assert.equal(list.length, 6);
+    const index = read(prefix + "index.html").match(/<section[^>]*id="cases"[\s\S]*?<\/section>/)[0];
+    for (const file of list) {
+      const url = base + file.replace(/index\.html$/, "");
+      const html = read(file);
+      const main = html.match(/<main\b[\s\S]*?<\/main>/)[0];
+      assert.ok(index.includes('href="' + url + '"'), file);
+      const category = main.match(/data-contact="([123])"[^>]*data-project=/)[1];
+      const service = ["cloud-consulting", "student-tutoring", "website-maintenance"][
+        Number(category) - 1
+      ];
+      const path = prefix + "services/" + service + "/";
+      assert.ok(main.includes('href="' + base + path + '"'), file);
+      assert.ok(read(path + "index.html").includes('href="' + url + '"'), file);
+      assert.ok(main.includes("<dl") && main.includes('class="privacy"'), file);
+      assert.ok(
+        !/<(?:img|iframe|object|embed|video|audio)\b|\bdownload\b|href="https?:/i.test(main),
+        file,
+      );
+      const text = main.replace(/<[^>]+>/g, " ");
+      const identifier =
+        /@|https?:\/\/|\/Users\/|(?:\d{1,3}\.){3}\d{1,3}|\d{9,}|arn:aws|(?:AKIA|ASIA)[A-Z0-9]{16}|PRIVATE KEY|\b(?:COMP|CS|INFO)\d{4,}\b/i;
+      assert.ok(!identifier.test(text), file);
+    }
+  }
+});
+
 test("双语链接、结构化数据、分享图与可读索引对应同一份页面", () => {
   const index = read("llms.txt");
   const titles = new Set();
@@ -91,6 +121,11 @@ test("双语链接、结构化数据、分享图与可读索引对应同一份�
       assert.equal(new URL(actual).pathname, expected);
     }
     if (file.includes("services/")) assert.equal(page.mainEntity["@type"], "Service");
+    if (file.includes("cases/")) {
+      assert.equal(page.mainEntity["@type"], "Article");
+      assert.equal(page.mainEntity.headline, page.name);
+      assert.equal(page.mainEntity.url, url);
+    }
     if (file.includes("learn/")) {
       assert.equal(page.mainEntity["@type"], "LearningResource");
       assert.ok(html.includes('href="' + page.mainEntity.citation + '"'));

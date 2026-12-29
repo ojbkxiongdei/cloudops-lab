@@ -307,6 +307,9 @@ footer {
   height: 40px;
 }
 @media (max-width: 1120px) {
+  #nav {
+    gap: 20px;
+  }
   .wrap {
     width: 90%;
   }

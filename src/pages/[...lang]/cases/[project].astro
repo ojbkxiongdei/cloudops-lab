@@ -1,0 +1,276 @@
+---
+import { ArrowRight, ArrowUpRight, Check, ChevronRight, Send, ShieldCheck } from "@lucide/astro";
+import Layout from "../../../components/Layout.astro";
+import CaseEvidence from "../../../components/CaseEvidence.astro";
+import { cases, caseLink, type CaseStudy } from "../../../data/cases";
+import { serviceLink } from "../../../data/services";
+import { home, services } from "../../../data/site";
+
+export function getStaticPaths() {
+  return [false, true].flatMap((en) =>
+    cases(en).map((item) => ({
+      params: { lang: en ? "en" : undefined, project: item.slug },
+      props: { en, item },
+    })),
+  );
+}
+
+interface Props {
+  en: boolean;
+  item: CaseStudy;
+}
+
+const { en, item } = Astro.props;
+const next = cases(en).find((c) => c.service === item.service && c.slug !== item.slug)!;
+const index = home(en) + "#cases";
+---
+
+<Layout en={en} path={"cases/" + item.slug + "/"} title={item.title} description={item.summary}>
+  <div class="wrap case-page">
+    <nav aria-label={en ? "Breadcrumb" : "当前位置"}>
+      <a href={home(en)}>{en ? "Home" : "首页"}</a>
+      <ChevronRight size={14} />
+      <a href={index}>{en ? "Case studies" : "项目案例"}</a>
+      <ChevronRight size={14} />
+      <span>{item.kind}</span>
+    </nav>
+    <div class="columns">
+      <article>
+        <div class="stack">{item.stack}</div>
+        <h1>{item.title}</h1>
+        <p class="lead">{item.summary}</p>
+        <h2>{en ? "The problem" : "项目背景"}</h2>
+        <p>{item.problem}</p>
+        <h2>{en ? "The approach" : "具体做法"}</h2>
+        <p>{item.approach}</p>
+        <section class="record">
+          <h2>{item.record}</h2>
+          <dl>
+            {item.checks.map(([label, text]) => (
+              <div>
+                <dt>{label}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>{item.finding}</p>
+        </section>
+        <p class="scope">{item.scope}</p>
+      </article>
+      <aside>
+        <CaseEvidence en={en} item={item} />
+        <div class="materials">
+          <h2>{en ? "Project materials" : "项目交付材料"}</h2>
+          <ul>
+            {item.materials.map((entry) => (
+              <li>
+                <Check size={17} />
+                {entry}
+              </li>
+            ))}
+          </ul>
+          <p class="privacy">
+            <ShieldCheck size={18} />
+            {en
+              ? "Summarized from project records. Client details and original files stay private."
+              : "图文根据项目记录脱敏整理，客户信息和原始文件均不公开。"}
+          </p>
+          <button class="btn primary" data-contact={item.service + 1} data-project={item.title}>
+            {en ? "Discuss a similar project" : "咨询类似项目"}
+            <Send size={17} />
+          </button>
+          <a class="text-link" href={serviceLink(en, item.service)}>
+            {services(en)[item.service].name}
+            <ArrowRight size={16} />
+          </a>
+        </div>
+      </aside>
+    </div>
+    <section class="related">
+      <h2>{en ? "Another case in this area" : "同类案例"}</h2>
+      <a href={caseLink(en, next.slug)}>
+        {next.title}
+        <ArrowUpRight size={19} />
+      </a>
+      <a class="text-link" href={index}>
+        {en ? "All case studies" : "查看全部案例"}
+        <ArrowRight size={16} />
+      </a>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .case-page {
+    padding: 28px 0 70px;
+  }
+  nav,
+  li,
+  .privacy,
+  .related a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  nav {
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 32px;
+  }
+  nav a,
+  .related a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  a:hover,
+  li svg,
+  .stack {
+    color: var(--blue);
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(315px, 31vw, 390px);
+    gap: clamp(40px, 6vw, 90px);
+    align-items: start;
+  }
+  .stack {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  h1 {
+    font-size: clamp(32px, 3vw, 44px);
+    line-height: 1.26;
+    letter-spacing: -0.035em;
+    margin: 12px 0 18px;
+    text-wrap: balance;
+  }
+  .lead {
+    font-size: 18px;
+    color: #344566;
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.45;
+    margin: 32px 0 10px;
+    letter-spacing: -0.02em;
+  }
+  p,
+  dd {
+    color: var(--muted);
+    line-height: 1.85;
+  }
+  .record {
+    padding: 24px 28px;
+    border-radius: 16px;
+    margin-block: 32px 16px;
+    background: var(--ice);
+  }
+  .record h2,
+  aside h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+  dl {
+    margin: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  dl div {
+    border-bottom: 1px solid var(--line);
+    padding: 13px 0;
+    display: grid;
+    gap: 16px;
+    grid-template-columns: 28% 1fr;
+  }
+  dt {
+    font-weight: 700;
+    line-height: 1.8;
+  }
+  dd {
+    margin: 0;
+    color: #344566;
+    overflow-wrap: anywhere;
+  }
+  .scope,
+  .privacy {
+    font-size: 14px;
+  }
+  aside {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    box-shadow: 0 6px 26px #18316508;
+  }
+  .materials {
+    padding: 24px 24px 12px;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 14px 0 18px;
+  }
+  li,
+  .privacy {
+    align-items: flex-start;
+    margin-top: 10px;
+  }
+  li svg,
+  .privacy svg {
+    margin-top: 4px;
+  }
+  .privacy {
+    line-height: 1.7;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+  }
+  .btn {
+    width: 100%;
+    margin: 22px 0 6px;
+    padding-inline: 12px;
+  }
+  aside .text-link {
+    margin: auto;
+  }
+  .related {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 38px;
+    border-top: 1px solid var(--line);
+    font-weight: 650;
+  }
+  @media (max-width: 850px) {
+    .columns {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .case-page {
+      padding-block: 12px 38px;
+    }
+    nav {
+      margin-bottom: 18px;
+    }
+    .lead {
+      font-size: 16px;
+    }
+    .record {
+      padding: 20px;
+    }
+    .materials {
+      padding: 20px 20px 10px;
+    }
+    .related {
+      margin-top: 26px;
+    }
+  }
+  @media (max-width: 570px) {
+    dl div {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    h1 {
+      font-size: 29px;
+    }
+  }
+</style>

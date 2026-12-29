@@ -16,11 +16,17 @@ interface Props {
   description: string;
 }
 const { en, path = "", title, description } = Astro.props;
-const sections = ["home", "courses", "services", "faq"];
+const sections = ["home", "courses", "services", "cases", "faq"];
 const labels = en
-  ? ["Home", "Courses", "Services", "FAQ"]
-  : ["首页", "实战课程", "技术服务", "常见问题"];
-const current = path.startsWith("services/") ? "services" : path ? "courses" : "home";
+  ? ["Home", "Courses", "Services", "Cases", "FAQ"]
+  : ["首页", "实战课程", "技术服务", "项目案例", "常见问题"];
+const current = path.startsWith("cases/")
+  ? "cases"
+  : path.startsWith("services/")
+    ? "services"
+    : path
+      ? "courses"
+      : "home";
 const canonical = new URL(home(en) + path, Astro.site);
 const languageLinks = [
   { label: "简体中文", code: "zh-CN", url: home(false) + path },

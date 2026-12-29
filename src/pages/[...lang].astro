@@ -1,9 +1,20 @@
 ---
 import { Image } from "astro:assets";
-import { ArrowRight, ArrowUpRight, MessagesSquare, Plus, BookOpen, Check, Mail } from "@lucide/astro";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  MessagesSquare,
+  Plus,
+  BookOpen,
+  Check,
+  Mail,
+  ShieldCheck,
+} from "@lucide/astro";
 import station from "../assets/cloud-station.png";
 import illustrations from "../assets/services.png";
 import Layout from "../components/Layout.astro";
+import CaseEvidence from "../components/CaseEvidence.astro";
+import { cases, caseLink } from "../data/cases";
 import { root, home, services, faq, courseLink } from "../data/site";
 import { courses } from "../data/courses";
 import { serviceLink } from "../data/services";
@@ -137,6 +148,33 @@ const description = en
           </article>
         ))}
       </div>
+    </div>
+  </section>
+  <section class="wrap blocks" id="cases" aria-labelledby="cases-title">
+    <div class="section-top">
+      <h2 class="section-heading" id="cases-title">
+        {en ? "Case studies" : "项目案例"}
+      </h2>
+      <p class="case-note">
+        <ShieldCheck size={17} />
+        {en ? "Anonymized project and lab records" : "根据项目与实验记录整理，均已脱敏"}
+      </p>
+    </div>
+    <div class="case-grid">
+      {cases(en).map((item) => (
+        <a class="case-card" href={caseLink(en, item.slug)}>
+          <CaseEvidence en={en} item={item} />
+          <div class="case-text">
+            <div class="case-kind">
+              {item.kind}
+              <ArrowUpRight size={19} />
+            </div>
+            <h3>{item.title}</h3>
+            <p>{item.summary}</p>
+            <span>{item.stack}</span>
+          </div>
+        </a>
+      ))}
     </div>
   </section>
   <section class="wrap blocks questions" id="faq">

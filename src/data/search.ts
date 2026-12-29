@@ -1,12 +1,14 @@
 import { courses, reference } from "./courses";
 import { serviceLink, details, serviceSlugs } from "./services";
 import { courseLink, home, root, faq } from "./site";
+import { cases, caseLink } from "./cases";
 
 export const routes = [
   "",
   "courses/",
   ...courses(false).flatMap((c) => c.lessons.map((_, n) => "learn/" + c.id + "/" + (n + 1) + "/")),
   ...serviceSlugs.map((slug) => "services/" + slug + "/"),
+  ...cases(false).map((c) => "cases/" + c.slug + "/"),
 ];
 
 export function alternates(path: string) {
@@ -105,6 +107,22 @@ export function graph({ en, path, title, description, site, image }: Page) {
       publisher,
     };
     nodes.push(node);
+  } else if (kind === "cases") {
+    const project = cases(en).find((item) => item.slug === slug)!;
+    crumbs.push([en ? "Case studies" : "项目案例", homepage + "#cases"], [title, canonical]);
+    page.mainEntity = {
+      "@type": "Article",
+      "@id": canonical + "#article",
+      headline: title,
+      url: canonical,
+      description,
+      inLanguage: language,
+      articleSection: project.kind,
+      mainEntityOfPage: { "@id": canonical + "#page" },
+      about: { "@id": absolute(serviceLink(en, project.service)) + "#service" },
+      author: publisher,
+      publisher,
+    };
   } else if (kind === "services") {
     const service = details(en).find((s) => s.slug === slug)!;
     crumbs.push([en ? "Services" : "技术服务", homepage + "#services"], [service.name, canonical]);
@@ -131,6 +149,17 @@ export function graph({ en, path, title, description, site, image }: Page) {
           name: item.name,
           url: absolute(serviceLink(en, item.index)),
           provider: publisher,
+        })),
+      },
+      {
+        "@type": "WebPageElement",
+        name: en ? "Case studies" : "项目案例",
+        url: homepage + "#cases",
+        hasPart: cases(en).map((item) => ({
+          "@type": "Article",
+          "@id": absolute(caseLink(en, item.slug)) + "#article",
+          headline: item.title,
+          url: absolute(caseLink(en, item.slug)),
         })),
       },
       {

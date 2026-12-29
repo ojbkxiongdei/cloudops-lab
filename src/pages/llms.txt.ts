@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { courses } from "../data/courses";
 import { details, serviceLink } from "../data/services";
 import { home, courseLink } from "../data/site";
+import { cases, caseLink } from "../data/cases";
 
 export const GET: APIRoute = ({ site }) => {
   const url = (path: string) => new URL(path, site).href;
@@ -33,6 +34,12 @@ export const GET: APIRoute = ({ site }) => {
       "### " + (en ? "Services" : "技术服务"),
       "",
       ...details(en).map((s) => "- [" + s.title + "](" + url(serviceLink(en, s.index)) + ")"),
+      "",
+      "### " + (en ? "Anonymized case studies" : "脱敏项目案例"),
+      "",
+      ...cases(en).map(
+        (c) => "- [" + c.title + "](" + url(caseLink(en, c.slug)) + ") — " + c.kind + " · " + c.stack,
+      ),
       "",
     );
   }

@@ -178,6 +178,10 @@ const prompts = en
         if (button.dataset.topic && !message.value)
           message.value =
             (en ? "I’d like help with " : "我想了解 ") + button.dataset.topic + (en ? "." : " 课程。");
+        if (button.dataset.project && !message.value)
+          message.value = en
+            ? `I have a project similar to “${button.dataset.project}”.\n`
+            : `我想咨询与「${button.dataset.project}」类似的项目。\n`;
         count();
         error(reply);
         error(message);

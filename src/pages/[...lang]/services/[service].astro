@@ -6,6 +6,7 @@ import Layout from "../../../components/Layout.astro";
 import { courses } from "../../../data/courses";
 import { details, serviceLink } from "../../../data/services";
 import { home, courseLink } from "../../../data/site";
+import { cases, caseLink } from "../../../data/cases";
 
 export function getStaticPaths() {
   return [false, true].flatMap((en) =>
@@ -88,6 +89,17 @@ const related = [item.example, item.more].map(([key, n]) => {
         </button>
       </aside>
     </div>
+    <section class="related">
+      <h2>{en ? "Related case studies" : "相关项目案例"}</h2>
+      {cases(en)
+        .filter((entry) => entry.service === item.index)
+        .map((entry) => (
+          <a href={caseLink(en, entry.slug)}>
+            {entry.title}
+            <ArrowUpRight size={18} />
+          </a>
+        ))}
+    </section>
     <section class="related">
       <h2>{en ? "Related lessons" : "相关实战课程"}</h2>
       {related.map((l) => (
