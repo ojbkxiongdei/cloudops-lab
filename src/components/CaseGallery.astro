@@ -1,0 +1,356 @@
+---
+import { ArrowLeft, ArrowRight, Images, Maximize2, X, ZoomIn, ZoomOut } from "@lucide/astro";
+import type { CaseSlug } from "../data/cases";
+import { captures } from "../data/caseMedia";
+
+interface Props {
+  slug: CaseSlug;
+  en: boolean;
+}
+const { slug, en } = Astro.props;
+const shots = captures(slug, en);
+const title = en ? "Project images" : "项目图册";
+const back = en ? "Previous image" : "上一张";
+const next = en ? "Next image" : "下一张";
+---
+
+<section aria-label={title} class="gallery">
+  {shots.map((shot, i) => (
+    <figure>
+      <a
+        class="preview"
+        href={shot.src}
+        aria-label={(en ? "Enlarge image. " : "放大图片。") + shot.caption}
+      >
+        <div class="gallery-bar">
+          <Images size={17} />
+          <strong>{shot.label}</strong>
+          {shots.length > 1 && (
+            <span>
+              {i + 1} / {shots.length}
+            </span>
+          )}
+          <span class="expand">
+            <Maximize2 size={15} />
+            {en ? "Enlarge" : "放大"}
+          </span>
+        </div>
+        <img
+          src={shot.src}
+          width={shot.width}
+          height={shot.height}
+          loading={i === 0 ? "eager" : "lazy"}
+          decoding="async"
+          alt={shot.caption}
+        />
+      </a>
+      <figcaption>{shot.caption}</figcaption>
+    </figure>
+  ))}
+  {shots.length > 1 && (
+    <div class="thumbs" hidden>
+      {shots.map((shot, i) => (
+        <button type="button" aria-label={shot.caption} aria-pressed={i === 0 ? "true" : "false"}>
+          <img src={shot.src} width={shot.width} height={shot.height} loading="lazy" alt="" />
+        </button>
+      ))}
+    </div>
+  )}
+  <dialog aria-label={title} class="viewer">
+    <div class="tools">
+      <Images size={18} />
+      <span class="counter"></span>
+      <button
+        type="button"
+        class="zoom"
+        aria-pressed="false"
+        aria-label={en ? "Actual size" : "原始尺寸"}
+      >
+        <ZoomIn size={21} />
+        <ZoomOut size={21} />
+      </button>
+      <button class="dismiss" type="button" aria-label={en ? "Close image" : "关闭图片"}>
+        <X size={22} />
+      </button>
+    </div>
+    <div class="stage" tabindex="0" aria-label={en ? "Image area" : "图片区域"}></div>
+    <div class="foot">
+      {shots.length > 1 && (
+        <button type="button" class="prev" aria-label={back}>
+          <ArrowLeft size={20} />
+        </button>
+      )}
+      <div aria-live="polite" class="caption"></div>
+      {shots.length > 1 && (
+        <button type="button" class="next" aria-label={next}>
+          <ArrowRight size={20} />
+        </button>
+      )}
+    </div>
+  </dialog>
+</section>
+<script>
+  const gallery = document.querySelector<HTMLElement>(".gallery")!;
+  const figures = Array.from(gallery.querySelectorAll("figure"));
+  const viewer = gallery.querySelector("dialog")!;
+  const stage = viewer.querySelector<HTMLElement>(".stage")!;
+  const zoom = viewer.querySelector<HTMLButtonElement>(".zoom")!;
+  const caption = viewer.querySelector(".caption")!;
+  const counter = viewer.querySelector(".counter")!;
+  const strip = gallery.querySelector<HTMLElement>(".thumbs");
+  const thumbs = Array.from(gallery.querySelectorAll(".thumbs button"));
+  let current = 0;
+
+  function changeZoom(enabled: boolean) {
+    zoom.setAttribute("aria-pressed", String(enabled));
+    stage.classList.toggle("actual", enabled);
+    stage.scrollTo(0, 0);
+  }
+
+  function updateZoom() {
+    if (!viewer.open) return;
+    const image = figures[current].querySelector("img")!;
+    const canZoom =
+      Number(image.getAttribute("width")) > stage.clientWidth ||
+      Number(image.getAttribute("height")) > stage.clientHeight;
+    zoom.hidden = !canZoom;
+    stage.classList.toggle("zoomable", canZoom);
+    if (!canZoom) changeZoom(false);
+  }
+  new ResizeObserver(updateZoom).observe(stage);
+
+  function select(index: number) {
+    current = (index + figures.length) % figures.length;
+    figures.forEach((f, i) => (f.hidden = i !== current));
+    thumbs.forEach((t, i) => t.setAttribute("aria-pressed", String(i === current)));
+    const item = figures[current];
+    const picture = item.querySelector("img")!.cloneNode() as HTMLImageElement;
+    picture.loading = "eager";
+    stage.replaceChildren(picture);
+    counter.textContent =
+      item.querySelector("strong")!.textContent +
+      (figures.length > 1 ? "  ·  " + (current + 1) + " / " + figures.length : "");
+    caption.textContent = picture.alt;
+    changeZoom(false);
+    updateZoom();
+  }
+
+  figures.forEach((f, i) =>
+    f.querySelector("a")!.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      select(i);
+      viewer.showModal();
+      viewer.querySelector<HTMLButtonElement>(".dismiss")!.focus();
+    }),
+  );
+  if (strip) {
+    strip.hidden = false;
+    thumbs.forEach((t, i) => t.addEventListener("click", () => select(i)));
+    viewer.querySelector(".prev")!.addEventListener("click", () => select(current - 1));
+    viewer.querySelector(".next")!.addEventListener("click", () => select(current + 1));
+    viewer.addEventListener("keydown", (event) => {
+      if (stage.classList.contains("actual")) return;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        select(current + (event.key === "ArrowLeft" ? -1 : 1));
+      }
+    });
+  }
+  zoom.addEventListener("click", () => changeZoom(!stage.classList.contains("actual")));
+  stage.addEventListener("click", (event) => {
+    if (!zoom.hidden && event.target instanceof HTMLImageElement) zoom.click();
+  });
+  viewer.querySelector(".dismiss")!.addEventListener("click", () => viewer.close());
+  viewer.addEventListener("click", (event) => {
+    if (event.target === viewer) viewer.close();
+  });
+  viewer.addEventListener("close", () =>
+    figures[current].querySelector("a")!.focus({ preventScroll: true }),
+  );
+  select(0);
+</script>
+<style>
+  .gallery {
+    margin-top: 28px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    box-shadow: 0 4px 16px #11204c07;
+    overflow: hidden;
+  }
+  figure {
+    margin: 0;
+  }
+  .preview {
+    display: block;
+    cursor: zoom-in;
+  }
+  .preview:focus-visible {
+    outline-offset: -3px;
+  }
+  .gallery-bar,
+  .expand,
+  .tools,
+  .foot,
+  .thumbs:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .gallery-bar {
+    background: var(--ice);
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    padding: 0 16px;
+    min-height: 46px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .gallery-bar strong {
+    color: var(--ink);
+  }
+  .expand {
+    margin-left: auto;
+    color: var(--blue);
+    gap: 6px;
+  }
+  .preview:hover .expand {
+    text-decoration: underline;
+  }
+  .preview img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  figcaption {
+    font-size: 14px;
+    color: var(--muted);
+    padding: 13px 16px;
+    line-height: 1.65;
+  }
+  .thumbs {
+    padding: 0 16px 15px;
+  }
+  .thumbs button {
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    padding: 2px;
+    width: min(30%, 98px);
+    height: 54px;
+  }
+  .thumbs button:hover,
+  .thumbs [aria-pressed="true"] {
+    border-color: var(--blue);
+  }
+  .thumbs img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+  .viewer {
+    width: min(1320px, 96vw);
+    max-width: none;
+    height: min(90dvh, 960px);
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #47536c;
+    border-radius: 16px;
+    background: #101827;
+    color: #fff;
+  }
+  .viewer[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .viewer::backdrop {
+    background: #070e1dde;
+  }
+  .tools,
+  .foot {
+    padding: 6px 16px;
+    font-size: 14px;
+  }
+  .tools {
+    font-weight: 650;
+  }
+  .viewer button {
+    min-width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+  }
+  .viewer button:hover,
+  .zoom[aria-pressed="true"] {
+    background: #354763;
+  }
+  .zoom {
+    margin-left: auto;
+  }
+  .viewer .zoom[hidden] {
+    display: none;
+  }
+  .zoom[hidden] + .dismiss {
+    margin-left: auto;
+  }
+  .viewer :focus-visible {
+    outline-color: #8cbcff;
+    outline-offset: -3px;
+  }
+  .zoom[aria-pressed="false"] svg:last-child,
+  .zoom[aria-pressed="true"] svg:first-child {
+    display: none;
+  }
+  .stage {
+    display: flex;
+    min-width: 0;
+    overflow: auto;
+    background: #080e19;
+    overscroll-behavior: contain;
+  }
+  .stage :global(img) {
+    margin: auto;
+    flex-shrink: 0;
+    width: auto;
+    height: auto;
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+  }
+  .stage.zoomable :global(img) {
+    cursor: zoom-in;
+  }
+  .stage.actual :global(img) {
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+  }
+  .foot {
+    min-height: 62px;
+    text-align: center;
+    line-height: 1.5;
+  }
+  .caption {
+    flex: 1;
+  }
+  @media (max-width: 560px) {
+    .tools,
+    .foot {
+      gap: 4px;
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+    .gallery-bar {
+      gap: 6px;
+      font-size: 12px;
+      padding: 0 12px;
+    }
+    .viewer {
+      height: min(76dvh, 640px);
+    }
+  }
+</style>

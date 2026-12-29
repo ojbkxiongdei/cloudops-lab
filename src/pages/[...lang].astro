@@ -15,6 +15,7 @@ import illustrations from "../assets/services.png";
 import Layout from "../components/Layout.astro";
 import CaseEvidence from "../components/CaseEvidence.astro";
 import { cases, caseLink } from "../data/cases";
+import { captures } from "../data/caseMedia";
 import { root, home, services, faq, courseLink } from "../data/site";
 import { courses } from "../data/courses";
 import { serviceLink } from "../data/services";
@@ -25,12 +26,19 @@ export function getStaticPaths() {
 }
 
 const en = Astro.params.lang === "en";
+const projects = cases(en);
+const filters = [
+  ["all", en ? "All" : "全部"],
+  ["aws", "AWS"],
+  ["ops", en ? "Web & SRE" : "网站与 SRE"],
+  ["azure", "Azure"],
+];
 const title = en
-  ? "SRE, AWS, GCP & Azure courses and cloud consulting"
-  : "SRE、AWS、GCP、Azure 实战课程与云运维咨询";
+  ? "AWS training, SRE courses and cloud consulting"
+  : "AWS 实战教学、SRE 课程与云架构咨询";
 const description = en
-  ? "Learn SRE, AWS, Google Cloud and Azure with practical lessons. Get one-on-one tutoring, cloud architecture reviews and support for international websites."
-  : "从 SRE 到 AWS、GCP 和 Azure，提供免费实战课程、一对一辅导、企业云架构咨询与出海独立站运维。";
+  ? "Explore AWS training and project support with EC2, EKS, EMR and deployment case studies. Learn SRE, Google Cloud and Azure or request a cloud review."
+  : "专注 AWS 实战教学与项目交付，查看 EC2、EKS、EMR 和持续发布案例。提供企业云架构咨询、留学生辅导、出海网站运维及 SRE、GCP、Azure 课程。";
 ---
 
 <Layout en={en} title={title} description={description}>
@@ -43,19 +51,19 @@ const description = en
         </div>
         {en ? (
           <h1>
-            Hands-on <em>SRE</em> <br />& cloud engineering
+            Hands-on <em>AWS</em> <br />& SRE training
           </h1>
         ) : (
           <h1>
-            <em>SRE</em> 与云计算
+            <em>AWS</em> 与 SRE
             <br />
             实战教学与服务
           </h1>
         )}
         <p>
           {en
-            ? "Explore AWS, Google Cloud and Azure with hands-on lessons, personal tutoring and support for your next deployment."
-            : "专注 AWS、GCP 和 Azure，提供留学生一对一辅导、企业云架构咨询与出海独立站运维。"}
+            ? "Get help with AWS architecture, deployments and cloud labs. Explore practical courses on AWS, SRE, Google Cloud and Azure."
+            : "专注 AWS 云架构咨询、项目部署和一对一辅导，也提供出海独立站运维及 GCP、Azure 课程。"}
         </p>
         <div class="actions">
           <a class="btn primary" href="#courses">
@@ -90,20 +98,22 @@ const description = en
       </a>
     </div>
     <div class="course-grid">
-      {courses(en).map((c) => (
-        <a class={"course " + c.id} href={courseLink(en, c.id)}>
-          <div class="course-top">
-            <img class="course-icon" src={root + c.id + ".svg"} width="54" height="44" alt="" />
-            <ArrowUpRight size={23} stroke-width={1.8} class="launch" />
-          </div>
-          <h3>{c.name}</h3>
-          <p>{c.description}</p>
-          <div class="meta">
-            <BookOpen size={16} />
-            {en ? "3 lessons" : "3 节课程"} <span /> {en ? "Quiz included" : "随堂练习"}
-          </div>
-        </a>
-      ))}
+      {[...courses(en)]
+        .sort((a, b) => Number(b.id === "aws") - Number(a.id === "aws"))
+        .map((c) => (
+          <a class={"course " + c.id} href={courseLink(en, c.id)}>
+            <div class="course-top">
+              <img class="course-icon" src={root + c.id + ".svg"} width="54" height="44" alt="" />
+              <ArrowUpRight size={23} stroke-width={1.8} class="launch" />
+            </div>
+            <h3>{c.name}</h3>
+            <p>{c.description}</p>
+            <div class="meta">
+              <BookOpen size={16} />
+              {en ? "3 lessons" : "3 节课程"} <span /> {en ? "Quiz included" : "随堂练习"}
+            </div>
+          </a>
+        ))}
     </div>
   </section>
   <section id="services" class="tinted">
@@ -153,29 +163,65 @@ const description = en
   <section class="wrap blocks" id="cases" aria-labelledby="cases-title">
     <div class="section-top">
       <h2 class="section-heading" id="cases-title">
-        {en ? "Case studies" : "项目案例"}
+        {en ? "AWS & cloud case studies" : "AWS 与云项目案例"}
       </h2>
       <p class="case-note">
         <ShieldCheck size={17} />
         {en ? "Anonymized project and lab records" : "根据项目与实验记录整理，均已脱敏"}
       </p>
     </div>
-    <div class="case-grid">
-      {cases(en).map((item) => (
-        <a class="case-card" href={caseLink(en, item.slug)}>
-          <CaseEvidence en={en} item={item} />
-          <div class="case-text">
-            <div class="case-kind">
-              {item.kind}
-              <ArrowUpRight size={19} />
-            </div>
-            <h3>{item.title}</h3>
-            <p>{item.summary}</p>
-            <span>{item.stack}</span>
-          </div>
-        </a>
+    <div class="case-filters" role="group" aria-label={en ? "Filter cases" : "筛选项目案例"} hidden>
+      {filters.map(([key, label]) => (
+        <button
+          type="button"
+          data-filter={key}
+          aria-pressed={key === "all" ? "true" : "false"}
+          aria-controls="case-list"
+        >
+          {label} <span>{projects.filter((p) => key === "all" || p.group === key).length}</span>
+        </button>
       ))}
     </div>
+    <div class="case-grid" id="case-list">
+      {projects.map((item) => {
+        const cover = captures(item.slug, en)[0];
+        const showPhoto = ["ec2-learning-app", "aws-delivery-pipeline", "emr-spark"].includes(item.slug);
+        return (
+          <a class="case-card" data-group={item.group} href={caseLink(en, item.slug)}>
+            {showPhoto ? (
+              <div class="case-cover">
+                <img
+                  src={cover.src}
+                  width={cover.width}
+                  height={cover.height}
+                  alt={cover.label}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            ) : (
+              <CaseEvidence en={en} item={item} />
+            )}
+            <div class="case-text">
+              <div class="case-kind">
+                {item.kind}
+                <ArrowUpRight size={19} />
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.summary}</p>
+              <span>{item.stack}</span>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+    <button
+      type="button"
+      class="btn secondary case-more"
+      aria-controls="case-list"
+      aria-expanded="false"
+      hidden
+    ></button>
   </section>
   <section class="wrap blocks questions" id="faq">
     <div>
@@ -198,3 +244,48 @@ const description = en
     </div>
   </section>
 </Layout>
+<script>
+  const filters = document.querySelector<HTMLElement>(".case-filters")!;
+  const controls = filters.querySelectorAll<HTMLButtonElement>("button");
+  const projects = Array.from(document.querySelectorAll<HTMLElement>(".case-card"));
+  const more = document.querySelector<HTMLButtonElement>(".case-more")!;
+  const en = document.documentElement.lang === "en";
+  let active = "all";
+  let expanded = false;
+  function renderCases() {
+    let count = 0;
+    const limit = active === "all" ? 6 : projects.length;
+    for (const project of projects) {
+      const matches = active === "all" || project.dataset.group === active;
+      if (matches) count++;
+      project.hidden = !matches || (!expanded && count > limit);
+    }
+    controls.forEach((button) =>
+      button.setAttribute("aria-pressed", String(button.dataset.filter === active)),
+    );
+    more.hidden = count <= limit;
+    more.setAttribute("aria-expanded", String(expanded));
+    more.textContent = expanded
+      ? en
+        ? "Show fewer cases"
+        : "收起案例"
+      : en
+        ? `Show all ${count} cases`
+        : `查看全部 ${count} 个案例`;
+  }
+  controls.forEach((button) =>
+    button.addEventListener("click", () => {
+      active = button.dataset.filter!;
+      expanded = false;
+      renderCases();
+    }),
+  );
+  more.addEventListener("click", () => {
+    expanded = !expanded;
+    renderCases();
+    if (expanded) projects[6]?.focus();
+    else filters.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+  });
+  filters.hidden = false;
+  renderCases();
+</script>

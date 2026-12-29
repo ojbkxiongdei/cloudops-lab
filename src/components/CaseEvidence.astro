@@ -10,6 +10,14 @@ import {
   PackageOpen,
   Search,
   Check,
+  Server,
+  Database,
+  GitBranch,
+  ChartColumn,
+  Workflow,
+  FileCode2,
+  Cloud,
+  Lock,
 } from "@lucide/astro";
 import type { CaseStudy } from "../data/cases";
 
@@ -19,33 +27,66 @@ interface Props {
 }
 const { item, en } = Astro.props;
 const { slug } = item;
-const flow: [typeof Globe, string][] =
-  slug === "eks-lifecycle"
-    ? [
-        [Globe, "DNS"],
-        [Network, "ALB"],
-        [Boxes, "EKS"],
-      ]
-    : [
-        [Activity, en ? "Metrics" : "指标"],
-        [FileText, en ? "Logs" : "日志"],
-        [ListTree, en ? "Traces" : "追踪"],
-      ];
-const labels = {
+const flows: Partial<Record<CaseStudy["slug"], [typeof Globe, string][]>> = {
+  "eks-lifecycle": [
+    [Globe, "DNS"],
+    [Network, "ALB"],
+    [Boxes, "EKS"],
+  ],
+  "ec2-learning-app": [
+    [PackageOpen, "S3"],
+    [Server, "EC2"],
+    [FileCode2, "Flask"],
+  ],
+  "ec2-apache": [
+    [Globe, "HTTP"],
+    [Server, "301"],
+    [Lock, "HTTPS"],
+  ],
+  "aws-delivery-pipeline": [
+    [PackageOpen, "S3"],
+    [Workflow, "Build"],
+    [Server, "EC2"],
+  ],
+  "aws-data-api": [
+    [FileCode2, "API"],
+    [Database, "123 + 456"],
+    [Check, "579"],
+  ],
+  "emr-spark": [
+    [Database, "MNIST"],
+    [Cloud, "EMR"],
+    [ChartColumn, "MLlib"],
+  ],
+  "eks-gitops": [
+    [GitBranch, "Git"],
+    [Workflow, "Argo CD"],
+    [Boxes, "EKS"],
+  ],
+  "observability-lab": [
+    [Activity, en ? "Metrics" : "指标"],
+    [FileText, en ? "Logs" : "日志"],
+    [ListTree, en ? "Traces" : "追踪"],
+  ],
+};
+const flow = flows[slug];
+const labels: Partial<Record<CaseStudy["slug"], string>> = {
   "static-cache": en
     ? "14 HTTP 200 responses and 6 expected 404 responses"
     : "14 次返回 200，6 次按预期返回 404",
-  "eks-lifecycle": "DNS → ALB → EKS",
   "docker-network":
     (en ? "Mean TCP receive throughput. " : "TCP 平均接收吞吐量。") +
     item.checks.map(([name, value]) => name + " " + value).join(", "),
   "checkout-stock": en ? "Unknown order 404, out of stock 409" : "订单不存在返回 404，库存不足返回 409",
-  "observability-lab": en ? "Metrics → Logs → Traces" : "指标 → 日志 → 追踪",
   "azure-stream": en ? "30 of 30 readings above 25" : "30 条样本均大于 25",
 };
 ---
 
-<div class={"evidence tone-" + item.service} role="img" aria-label={labels[slug]}>
+<div
+  class={"evidence tone-" + item.service}
+  role="img"
+  aria-label={labels[slug] ?? flow?.map(([, name]) => name).join(" → ")}
+>
   {slug === "static-cache" && (
     <div class="sample">
       <div class="caption">
@@ -63,7 +104,7 @@ const labels = {
       </div>
     </div>
   )}
-  {(slug === "eks-lifecycle" || slug === "observability-lab") && (
+  {flow && (
     <div class="flow">
       {flow.map(([Icon, label], i) => (
         <>

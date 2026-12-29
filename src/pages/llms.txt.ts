@@ -9,7 +9,7 @@ export const GET: APIRoute = ({ site }) => {
   const lines = [
     "# CloudOps Lab",
     "",
-    "> Bilingual SRE, AWS, Google Cloud and Microsoft Azure lessons, simulated labs and cloud engineering services. Exercises run in the browser without live cloud resources.",
+    "> AWS training and cloud engineering services with anonymized AWS case studies, plus bilingual SRE, Google Cloud and Microsoft Azure lessons. Interactive course exercises run in the browser.",
     "",
   ];
   for (const en of [false, true]) {

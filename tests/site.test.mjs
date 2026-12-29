@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 
 const base = (process.env.BASE_PATH || "/cloudops-lab/").replace(/\/?$/, "/");
 const pages = readdirSync("dist", { recursive: true }).filter((file) => file.endsWith(".html"));
 const read = (file) => readFileSync(join("dist", file), "utf8");
+const reviewed = JSON.parse(readFileSync(new URL("./reviewed-media.json", import.meta.url), "utf8"));
 
 test("站点地图仅收录两个语言版本的页面，地址与页面声明一致", () => {
   const sitemap = read("sitemap.xml");
@@ -38,13 +40,16 @@ test("中英文首页、目录及每条路线的课程都能独立访问", () =>
 });
 
 test("每个页面都采用站内提交，页面内部链接、锚点和资源在产物中存在", () => {
-  assert.equal(pages.length, 46);
+  assert.equal(pages.length, 58);
   for (const file of pages) {
     const html = read(file);
     assert.ok(!html.includes("mailto:"));
     assert.ok(html.includes("1669186321@qq.com"));
-    for (const section of ["footer", "dialog"]) {
-      const content = html.match(new RegExp(`<${section}\\b[\\s\\S]*?</${section}>`))[0];
+    for (const region of [
+      /<footer\b[\s\S]*?<\/footer>/,
+      /<dialog\b[^>]*id="contact"[\s\S]*?<\/dialog>/,
+    ]) {
+      const content = html.match(region)[0];
       assert.match(content, /data-copy="wechat"[^>]*>[\s\S]*?>lhjzqj<\/span>/, file);
       assert.ok(content.includes(file.startsWith("en/") ? "Copy WeChat ID" : "复制微信号"), file);
     }
@@ -70,8 +75,12 @@ test("每个页面都采用站内提交，页面内部链接、锚点和资源�
 test("每个案例都有首页和服务页入口，咨询类别对应，公开正文不嵌入原件或直接标识符", () => {
   for (const prefix of ["", "en/"]) {
     const list = pages.filter((file) => file.startsWith(prefix + "cases/"));
-    assert.equal(list.length, 6);
+    assert.equal(list.length, 12);
     const index = read(prefix + "index.html").match(/<section[^>]*id="cases"[\s\S]*?<\/section>/)[0];
+    const groups = Array.from(index.matchAll(/data-group="([^"]+)"/g), (m) => m[1]);
+    assert.equal(groups.length, list.length);
+    assert.equal(groups.filter((g) => g === "aws").length, 8);
+    assert.ok(groups.slice(0, 8).every((g) => g === "aws"));
     for (const file of list) {
       const url = base + file.replace(/index\.html$/, "");
       const html = read(file);
@@ -86,14 +95,41 @@ test("每个案例都有首页和服务页入口，咨询类别对应，公开�
       assert.ok(read(path + "index.html").includes('href="' + url + '"'), file);
       assert.ok(main.includes("<dl") && main.includes('class="privacy"'), file);
       assert.ok(
-        !/<(?:img|iframe|object|embed|video|audio)\b|\bdownload\b|href="https?:/i.test(main),
+        !/<(?:iframe|object|embed|video|audio|source)\b|\bdownload\b|href="https?:|srcset=/i.test(main),
         file,
       );
+      const pictures = Array.from(main.matchAll(/<img\b[^>]*src="([^"]+)"[^>]*>/g));
+      assert.ok(pictures.length > 0 && main.includes('class="gallery"'), file);
+      for (const [tag, path] of pictures) {
+        assert.ok(path.startsWith(base + "case-media/"), file);
+        assert.ok(Object.hasOwn(reviewed, path.slice((base + "case-media/").length)), file);
+        assert.ok(main.includes('href="' + path + '"'), file);
+        assert.ok(tag.includes("alt="), file);
+      }
       const text = main.replace(/<[^>]+>/g, " ");
       const identifier =
         /@|https?:\/\/|\/Users\/|(?:\d{1,3}\.){3}\d{1,3}|\d{9,}|arn:aws|(?:AKIA|ASIA)[A-Z0-9]{16}|PRIVATE KEY|\b(?:COMP|CS|INFO)\d{4,}\b/i;
       assert.ok(!identifier.test(text), file);
     }
+  }
+});
+
+test("案例图片只发布已复核的扁平 PNG，禁止额外文件、透明图层、文本和 EXIF", () => {
+  const folder = join("dist", "case-media");
+  assert.deepEqual(readdirSync(folder).sort(), Object.keys(reviewed).sort());
+  for (const [name, digest] of Object.entries(reviewed)) {
+    const png = readFileSync(join(folder, name));
+    assert.equal(createHash("sha256").update(png).digest("hex"), digest, name);
+    assert.equal(png.toString("hex", 0, 8), "89504e470d0a1a0a");
+    assert.equal(png[25], 2, name);
+    let offset = 8;
+    while (offset < png.length) {
+      const chunk = png.toString("ascii", offset + 4, offset + 8);
+      assert.ok(["IHDR", "pHYs", "IDAT", "IEND"].includes(chunk), name);
+      offset += 12 + png.readUInt32BE(offset);
+      if (chunk === "IEND") break;
+    }
+    assert.equal(offset, png.length, name);
   }
 });
 
@@ -125,6 +161,11 @@ test("双语链接、结构化数据、分享图与可读索引对应同一份�
       assert.equal(page.mainEntity["@type"], "Article");
       assert.equal(page.mainEntity.headline, page.name);
       assert.equal(page.mainEntity.url, url);
+      assert.ok(page.mainEntity.image.length);
+      for (const link of page.mainEntity.image) {
+        assert.equal(new URL(link).origin, new URL(url).origin);
+        assert.ok(html.includes('src="' + new URL(link).pathname + '"'), file);
+      }
     }
     if (file.includes("learn/")) {
       assert.equal(page.mainEntity["@type"], "LearningResource");

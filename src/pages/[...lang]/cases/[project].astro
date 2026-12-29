@@ -2,6 +2,7 @@
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, Send, ShieldCheck } from "@lucide/astro";
 import Layout from "../../../components/Layout.astro";
 import CaseEvidence from "../../../components/CaseEvidence.astro";
+import CaseGallery from "../../../components/CaseGallery.astro";
 import { cases, caseLink, type CaseStudy } from "../../../data/cases";
 import { serviceLink } from "../../../data/services";
 import { home, services } from "../../../data/site";
@@ -21,11 +22,14 @@ interface Props {
 }
 
 const { en, item } = Astro.props;
-const next = cases(en).find((c) => c.service === item.service && c.slug !== item.slug)!;
+const related = cases(en).filter((c) => c.service === item.service);
+const next = related[(related.findIndex((c) => c.slug === item.slug) + 1) % related.length];
 const index = home(en) + "#cases";
+const pageTitle =
+  item.group === "aws" ? item.title + (en ? " | AWS case study" : " | AWS 项目案例") : item.title;
 ---
 
-<Layout en={en} path={"cases/" + item.slug + "/"} title={item.title} description={item.summary}>
+<Layout en={en} path={"cases/" + item.slug + "/"} title={pageTitle} description={item.summary}>
   <div class="wrap case-page">
     <nav aria-label={en ? "Breadcrumb" : "当前位置"}>
       <a href={home(en)}>{en ? "Home" : "首页"}</a>
@@ -39,6 +43,7 @@ const index = home(en) + "#cases";
         <div class="stack">{item.stack}</div>
         <h1>{item.title}</h1>
         <p class="lead">{item.summary}</p>
+        <CaseGallery slug={item.slug} en={en} />
         <h2>{en ? "The problem" : "项目背景"}</h2>
         <p>{item.problem}</p>
         <h2>{en ? "The approach" : "具体做法"}</h2>
@@ -72,8 +77,8 @@ const index = home(en) + "#cases";
           <p class="privacy">
             <ShieldCheck size={18} />
             {en
-              ? "Summarized from project records. Client details and original files stay private."
-              : "图文根据项目记录脱敏整理，客户信息和原始文件均不公开。"}
+              ? "Identifying details are removed. Screenshots, diagrams and formatted excerpts are labeled separately."
+              : "客户信息均已脱敏。控制台截图、讲义配图和重新排版的文档节选已分别标注。"}
           </p>
           <button class="btn primary" data-contact={item.service + 1} data-project={item.title}>
             {en ? "Discuss a similar project" : "咨询类似项目"}

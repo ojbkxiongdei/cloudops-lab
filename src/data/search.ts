@@ -2,6 +2,7 @@ import { courses, reference } from "./courses";
 import { serviceLink, details, serviceSlugs } from "./services";
 import { courseLink, home, root, faq } from "./site";
 import { cases, caseLink } from "./cases";
+import { captures } from "./caseMedia";
 
 export const routes = [
   "",
@@ -118,6 +119,7 @@ export function graph({ en, path, title, description, site, image }: Page) {
       description,
       inLanguage: language,
       articleSection: project.kind,
+      image: captures(project.slug, en).map((shot) => absolute(shot.src)),
       mainEntityOfPage: { "@id": canonical + "#page" },
       about: { "@id": absolute(serviceLink(en, project.service)) + "#service" },
       author: publisher,

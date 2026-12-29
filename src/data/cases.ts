@@ -1,4 +1,5 @@
 import { home } from "./site";
+import { awsProjects } from "./awsProjects";
 
 // Public summaries only. No customer files, identifiers or production URLs.
 interface Story {
@@ -14,7 +15,7 @@ interface Story {
   materials: string[];
 }
 
-interface Project {
+export interface Project {
   slug: string;
   service: 0 | 1 | 2;
   stack: string;
@@ -23,6 +24,7 @@ interface Project {
 }
 
 const projects = [
+  ...awsProjects,
   {
     slug: "static-cache",
     service: 2,
@@ -131,7 +133,7 @@ const projects = [
   {
     slug: "docker-network",
     service: 1,
-    stack: "Docker · EC2 · iperf3",
+    stack: "AWS EC2 · Docker · iperf3",
     zh: {
       kind: "对照实验",
       title: "Docker 网络吞吐量对比",
@@ -293,7 +295,8 @@ const projects = [
       ],
       finding:
         "检查输出可以发现不该通过的读数。要进一步确认有没有漏掉符合条件的事件，还需要拿同一时段的输入逐条核对。",
-      scope: "只展示模拟设备的汇总结果。30 条来自同一份输出样本，不用于推算持续吞吐量或事件完整率。",
+      scope:
+        "截图和统计来自同一实验的不同批次。30 条统计值来自一份模拟设备输出样本，不用于推算持续吞吐量或事件完整率。",
       materials: ["云资源部署步骤", "流式查询与筛选条件", "输出样本和核验方法"],
     },
     en: {
@@ -314,20 +317,34 @@ const projects = [
       finding:
         "Inspecting the output can catch records that slipped through the filter. Detecting missing events would also require the corresponding input for the same time window.",
       scope:
-        "These aggregates describe one simulated device sample. They cannot establish sustained throughput or event completeness.",
+        "The screenshot and the counts come from separate batches in the same lab. The 30 sampled readings cannot establish sustained throughput or completeness.",
       materials: ["Cloud setup steps", "Stream query and filter rule", "Sample output and checks"],
     },
   },
 ] as const satisfies readonly Project[];
 
 export type CaseSlug = (typeof projects)[number]["slug"];
+const awsOrder: readonly CaseSlug[] = [
+  "ec2-learning-app",
+  "eks-lifecycle",
+  "aws-delivery-pipeline",
+  "ec2-apache",
+  "emr-spark",
+  "eks-gitops",
+  "aws-data-api",
+  "docker-network",
+];
 export const caseLink = (en: boolean, slug: CaseSlug) => home(en) + "cases/" + slug + "/";
 export function cases(en: boolean) {
-  return projects.map(({ slug, service, stack, zh, en: english }) => ({
-    slug,
-    service,
-    stack,
-    ...(en ? english : zh),
-  }));
+  return projects
+    .map(({ slug, service, stack, zh, en: english }) => ({
+      slug,
+      service,
+      stack,
+      group: awsOrder.includes(slug) ? "aws" : slug === "azure-stream" ? "azure" : "ops",
+      rank: awsOrder.includes(slug) ? awsOrder.indexOf(slug) : awsOrder.length,
+      ...(en ? english : zh),
+    }))
+    .sort((a, b) => a.rank - b.rank);
 }
 export type CaseStudy = ReturnType<typeof cases>[number];
