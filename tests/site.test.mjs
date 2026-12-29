@@ -43,6 +43,12 @@ test("每个页面都采用站内提交，页面内部链接、锚点和资源�
     const html = read(file);
     assert.ok(!html.includes("mailto:"));
     assert.ok(html.includes("1669186321@qq.com"));
+    for (const section of ["footer", "dialog"]) {
+      const content = html.match(new RegExp(`<${section}\\b[\\s\\S]*?</${section}>`))[0];
+      assert.match(content, /data-copy="wechat"[^>]*>[\s\S]*?>lhjzqj<\/span>/, file);
+      assert.ok(content.includes(file.startsWith("en/") ? "Copy WeChat ID" : "复制微信号"), file);
+    }
+    assert.ok(html.includes('data-copy="email"'), file);
     assert.match(html, /<form[^>]+method="post"[^>]+action="https:\/\//);
     for (const field of ["category", "email", "message", "website"]) {
       assert.match(html, new RegExp('name="' + field + '"'));

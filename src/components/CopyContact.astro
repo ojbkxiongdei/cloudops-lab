@@ -1,0 +1,73 @@
+---
+import { Copy, Mail, MessageCircle } from "@lucide/astro";
+import { email, wechat } from "../data/site";
+
+interface Props {
+  en: boolean;
+  channel: "email" | "wechat";
+}
+const { en, channel } = Astro.props;
+const isWechat = channel === "wechat";
+const Icon = isWechat ? MessageCircle : Mail;
+const value = isWechat ? wechat : email;
+const label = isWechat ? (en ? "Copy WeChat ID" : "复制微信号") : en ? "Copy email" : "复制邮箱";
+---
+
+<button type="button" class="copy-contact" data-copy={channel} title={label} aria-label={label + " " + value}>
+  <Icon size={17} />
+  {isWechat && <span>{en ? "WeChat" : "微信"}</span>}
+  <span class="value">{value}</span>
+  <Copy size={14} class="copy-icon" />
+  <span class="feedback" role="status"></span>
+</button>
+
+<script>
+  const en = document.documentElement.lang === "en";
+  document.querySelectorAll<HTMLButtonElement>(".copy-contact").forEach((button) => {
+    const value = button.querySelector<HTMLElement>(".value")!;
+    const feedback = button.querySelector<HTMLElement>(".feedback")!;
+    let timer: number;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(value.textContent!.trim());
+        feedback.textContent = en ? "Copied" : "已复制";
+      } catch {
+        window.getSelection()?.selectAllChildren(value);
+        feedback.textContent = en ? "Copy manually" : "请手动复制";
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (feedback.textContent = ""), 2500);
+    });
+  });
+</script>
+
+<style>
+  .copy-contact {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .value {
+    user-select: all;
+  }
+  .copy-contact:hover,
+  .copy-icon {
+    color: var(--blue);
+  }
+  .feedback:not(:empty) {
+    position: absolute;
+    bottom: calc(100% - 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 7px;
+    padding: 4px 10px;
+    background: var(--ink);
+    color: white;
+    font-size: 13px;
+    pointer-events: none;
+  }
+</style>

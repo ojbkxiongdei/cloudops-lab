@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, ChevronDown, Globe, Mail, Menu, X } from "@lucide/
 import "@fontsource-variable/manrope";
 import "../styles/global.css";
 import Contact from "./Contact.astro";
+import CopyContact from "./CopyContact.astro";
 import { email, home, root } from "../data/site";
 import { getImage } from "astro:assets";
 import station from "../assets/cloud-station.png";
@@ -134,6 +135,7 @@ const schema = graph({ en, path, title, description, site: Astro.site!, image })
           <Mail size={17} />
           {email}
         </button>
+        <CopyContact en={en} channel="wechat" />
       </div>
     </footer>
     <Contact en={en} />

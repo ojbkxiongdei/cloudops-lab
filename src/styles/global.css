@@ -289,8 +289,10 @@ footer {
   font-size: 15px;
   font-weight: 600;
   gap: 8px;
-  margin-left: auto;
   min-height: 44px;
+}
+.footer-inner [data-contact] {
+  margin-left: auto;
 }
 .course-icon {
   display: block;
@@ -322,6 +324,15 @@ footer {
   }
 }
 @media (max-width: 900px) {
+  .footer-inner {
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+  .footer-inner small {
+    order: 2;
+    flex-basis: 100%;
+    text-align: center;
+  }
   :root {
     --header: 68px;
   }
@@ -398,11 +409,11 @@ footer {
     flex-direction: column;
     gap: 4px;
   }
-  .footer-inner button {
+  .footer-inner [data-contact] {
     margin: 0;
   }
   .footer-inner small {
-    order: 2;
+    flex-basis: auto;
   }
   .text-link {
     font-size: 14px;

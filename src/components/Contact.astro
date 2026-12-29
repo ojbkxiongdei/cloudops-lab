@@ -1,6 +1,7 @@
 ---
-import { X, Copy, ChevronDown, Send, Check, ShieldCheck, LoaderCircle } from "@lucide/astro";
-import { email, services } from "../data/site";
+import { X, ChevronDown, Send, Check, ShieldCheck, LoaderCircle } from "@lucide/astro";
+import { services } from "../data/site";
+import CopyContact from "./CopyContact.astro";
 import { endpoint, usesFormSubmit } from "../data/inquiry";
 interface Props {
   en: boolean;
@@ -122,11 +123,8 @@ const prompts = en
       </button>
     </form>
     <div class="alternative">
-      <span>{email}</span>
-      <button class="copy" aria-live="polite">
-        <Copy size={14} />
-        <span>{en ? "Copy email" : "复制邮箱"}</span>
-      </button>
+      <CopyContact en={en} channel="email" />
+      <CopyContact en={en} channel="wechat" />
     </div>
   </div>
   <div class="receipt" hidden>
@@ -231,14 +229,14 @@ const prompts = en
       const result = await deliver(form.action, { ...payload, requestId });
       if (result === "activation") {
         alert.textContent = en
-          ? "The site owner needs to activate email delivery. Your request may be queued. For urgent matters, copy the address below."
-          : "站点邮箱正在等待验证，需求可能延迟送达。无需重复提交，紧急情况可复制下方邮箱联系。";
+          ? "Email delivery is awaiting activation. Your request may be delayed. For urgent matters, use WeChat or email below."
+          : "站点邮箱正在等待验证，需求可能延迟送达。无需重复提交，紧急情况可通过下方微信或邮箱联系。";
         return;
       }
       if (result === "limited") {
         alert.textContent = en
-          ? "Too many requests. Please try later or copy the contact address below."
-          : "提交过于频繁，请稍后重试或复制下方邮箱联系。";
+          ? "Too many requests. Try later or use WeChat or email below."
+          : "提交过于频繁，请稍后重试或通过下方微信或邮箱联系。";
         return;
       }
       if (result !== "accepted") throw new Error("Unconfirmed submission");
@@ -254,8 +252,8 @@ const prompts = en
       previous = "";
     } catch {
       alert.textContent = en
-        ? "We couldn’t confirm submission. Your text is still here. Retry or copy the email address below."
-        : "未能确认提交结果，内容已保留。请重试，或复制下方邮箱联系。";
+        ? "We couldn’t confirm submission. Your text is still here. Retry or use WeChat or email below."
+        : "未能确认提交结果，内容已保留。请重试，或通过下方微信或邮箱联系。";
     } finally {
       fields.disabled = send.disabled = false;
       form.removeAttribute("aria-busy");
@@ -279,23 +277,6 @@ const prompts = en
       event.clientY > r.bottom
     )
       modal.close();
-  });
-  const copy = modal.querySelector<HTMLButtonElement>(".copy")!;
-  const label = copy.querySelector("span")!;
-  const address = modal.querySelector(".alternative > span")!;
-  let timer: number;
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(address.textContent!.trim());
-      label.textContent = en ? "Copied" : "已复制";
-    } catch {
-      window.getSelection()?.selectAllChildren(address);
-      label.textContent = en ? "Copy manually" : "请手动复制";
-    }
-    clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      label.textContent = en ? "Copy email" : "复制邮箱";
-    }, 2500);
   });
 </script>
 <style>
@@ -390,8 +371,7 @@ const prompts = en
     color: #69768a;
   }
   .note,
-  .alternative,
-  .copy {
+  .alternative {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -408,15 +388,9 @@ const prompts = en
   .alternative {
     justify-content: center;
     flex-wrap: wrap;
-    font-weight: 550;
-    gap: 12px;
+    gap: 0 24px;
     color: var(--muted);
     margin-top: 6px;
-  }
-  .copy {
-    color: var(--blue);
-    min-height: 44px;
-    font-weight: 650;
   }
   .submit,
   .finish {
@@ -499,9 +473,6 @@ const prompts = en
     }
     textarea {
       height: 110px;
-    }
-    .alternative {
-      gap: 7px;
     }
     .note {
       margin-bottom: 12px;
