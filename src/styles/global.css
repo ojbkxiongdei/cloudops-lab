@@ -166,6 +166,7 @@ summary {
 }
 .controls {
   gap: 28px;
+  white-space: nowrap;
 }
 .language {
   position: relative;
@@ -326,6 +327,14 @@ footer {
     width: 39px;
   }
 }
+@media (min-width: 901px) and (max-width: 980px) {
+  #nav {
+    gap: 14px;
+  }
+  .controls {
+    gap: 10px;
+  }
+}
 @media (max-width: 900px) {
   .footer-inner {
     flex-wrap: wrap;
@@ -423,7 +432,7 @@ footer {
     gap: 4px;
   }
 }
-@media (max-width: 410px) {
+@media (max-width: 460px) {
   .language summary svg {
     display: none;
   }
@@ -436,6 +445,11 @@ footer {
   }
   .brand {
     font-size: 19px;
+  }
+}
+@media (max-width: 425px) {
+  .bar .brand img {
+    display: none;
   }
 }
 @media (max-width: 365px) {

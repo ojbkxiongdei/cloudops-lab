@@ -1,0 +1,135 @@
+---
+import { ExternalLink, LayoutGrid, X } from "@lucide/astro";
+
+interface Props {
+  en: boolean;
+}
+const { en } = Astro.props;
+const title = en ? "Related sites" : "关联网站";
+const sites = [
+  {
+    name: en ? "Fitness training" : "健身训练",
+    url: "https://ojbkxiongdei.github.io/core40/#home",
+  },
+  {
+    name: en ? "Everyday safety" : "生活安全",
+    url: "https://ojbkxiongdei.github.io/safe-life/#top",
+  },
+  {
+    name: en ? "Novel writing studio" : "小说创作台",
+    url: "https://ojbkxiongdei.github.io/moyu-writer/",
+  },
+  {
+    name: en ? "Hands-on AWS and SRE training and services" : "AWS 与 SRE 实战教学与服务",
+    url: "https://ojbkxiongdei.github.io/cloudops-lab/",
+    current: true,
+  },
+  {
+    name: en ? "Security vulnerabilities" : "安全漏洞",
+    url: "https://ojbkxiongdei.github.io/vulnscope/",
+  },
+];
+---
+
+<button id="open-sites" aria-label={title} title={title} aria-haspopup="dialog">
+  <LayoutGrid size={18} />
+  <span>{title}</span>
+</button>
+<dialog id="related-sites" aria-labelledby="sites-heading">
+  <div class="sites-body">
+    <div class="sites-heading">
+      <h2 id="sites-heading">{title}</h2>
+      <button class="icon-btn" aria-label={en ? "Close" : "关闭"}><X size={20} /></button>
+    </div>
+    <div class="site-list">
+      {sites.map(({ name, url, current }) => (
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          <span>{name}{current && <span class="current">{en ? " (this site)" : "（本站）"}</span>}</span>
+          <ExternalLink size={17} aria-hidden="true" />
+        </a>
+      ))}
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const sites = document.querySelector<HTMLDialogElement>("#related-sites")!;
+  document.querySelector("#open-sites")!.addEventListener("click", () => sites.showModal());
+  sites.querySelector("button")!.addEventListener("click", () => sites.close());
+  sites.addEventListener("click", (event) => {
+    if (event.target === sites) sites.close();
+  });
+</script>
+
+<style>
+  #open-sites {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  #open-sites:hover {
+    color: var(--blue);
+  }
+  dialog {
+    white-space: normal;
+    width: min(460px, 94vw);
+    max-height: 90dvh;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    color: var(--ink);
+    box-shadow: 0 20px 70px #11204c30;
+  }
+  dialog::backdrop {
+    background: #0b153966;
+    backdrop-filter: blur(4px);
+  }
+  .sites-body {
+    padding: 16px clamp(16px, 4vw, 26px) 26px;
+  }
+  .sites-heading,
+  .site-list a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  h2 {
+    font-size: 21px;
+  }
+  .site-list {
+    margin-top: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .site-list a {
+    padding: 13px 15px;
+    text-wrap: balance;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--blue);
+  }
+  .current {
+    white-space: nowrap;
+  }
+  .site-list a + a {
+    border-top: 1px solid var(--line);
+  }
+  .site-list a:hover {
+    text-decoration: underline;
+    background: var(--ice);
+  }
+  @media (max-width: 1200px) {
+    #open-sites {
+      width: 36px;
+    }
+    #open-sites span {
+      display: none;
+    }
+  }
+</style>
