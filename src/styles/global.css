@@ -328,6 +328,9 @@ footer {
   }
 }
 @media (min-width: 901px) and (max-width: 980px) {
+  .bar {
+    width: 95%;
+  }
   #nav {
     gap: 14px;
   }
@@ -432,7 +435,10 @@ footer {
     gap: 4px;
   }
 }
-@media (max-width: 460px) {
+@media (max-width: 500px) {
+  .bar {
+    width: 94%;
+  }
   .language summary svg {
     display: none;
   }
@@ -447,9 +453,20 @@ footer {
     font-size: 19px;
   }
 }
-@media (max-width: 425px) {
+@media (max-width: 460px) {
   .bar .brand img {
     display: none;
+  }
+}
+@media (max-width: 410px) {
+  .bar .brand {
+    font-size: 17px;
+  }
+  .language summary {
+    min-width: 32px;
+  }
+  .head-contact {
+    padding-inline: 7px;
   }
 }
 @media (max-width: 365px) {
